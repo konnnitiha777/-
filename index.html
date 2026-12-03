@@ -694,7 +694,7 @@
         <div class="brand-mark" aria-hidden="true">F</div>
         <div>
           <h1>FOUNDRY FIELDS</h1>
-          <p>Frontier factory program</p>
+          <p>立体工場シミュレーション</p>
         </div>
       </div>
       <div class="stats" aria-label="工場の資源">
@@ -767,7 +767,8 @@
             <button class="rotate-button" id="rotate-button" type="button">↻ 向きを変更</button>
             <p class="key-hint">
               選択 <kbd>1</kbd>–<kbd>5</kbd> · 回転 <kbd>R</kbd><br>
-              一時停止 <kbd>Space</kbd> · 撤去 <kbd>X</kbd>
+              視点 <kbd>C</kbd> · 一時停止 <kbd>Space</kbd><br>
+              撤去 <kbd>X</kbd>
             </p>
           </div>
         </aside>
@@ -778,6 +779,7 @@
             <div class="game-controls">
               <button class="control-button" id="pause-button" type="button">Ⅱ 一時停止</button>
               <button class="guide-button active" id="guide-button" type="button" aria-pressed="true">✦ 配置ガイド</button>
+              <button class="control-button" id="camera-button" type="button" title="C キーでも視点を回転できます">◇ 視点を回転</button>
               <div class="speed-group" role="group" aria-label="ゲーム速度">
                 <button class="speed-button active" type="button" data-speed="1" aria-pressed="true">1×</button>
                 <button class="speed-button" type="button" data-speed="2" aria-pressed="false">2×</button>
@@ -829,7 +831,8 @@
               <div class="controls">
                 <div><span>建設</span><span>設備を選んでクリック</span></div>
                 <div><span>速度</span><span>1× / 2× / 4×</span></div>
-                <div><span>回転</span><span>R または右クリック</span></div>
+                <div><span>設備の向き</span><span>R または右クリック</span></div>
+                <div><span>カメラ視点</span><span>C キー / 視点ボタン</span></div>
                 <div><span>撤去</span><span>建設費の半額を返金</span></div>
               </div>
             </section>
@@ -849,9 +852,10 @@
 
         const COLS = 16;
         const ROWS = 10;
-        const TILE = 60;
-        const WIDTH = COLS * TILE;
-        const HEIGHT = ROWS * TILE;
+        const WIDTH = COLS * 60;
+        const HEIGHT = ROWS * 60;
+        const ISO_HALF_WIDTH = 32;
+        const ISO_HALF_HEIGHT = 16;
         const SAVE_KEY = "foundry-fields-save-v1";
         const GEAR_GOAL = 10;
         const ITEM_STEP_SECONDS = 0.48;
@@ -910,6 +914,7 @@
         let items = [];
         let selectedTool = "miner";
         let buildDirection = 0;
+        let cameraYaw = 0;
         let gameSpeed = 1;
         let credits = 260;
         let oreMined = 0;
@@ -1061,6 +1066,8 @@
           document.getElementById("pause-overlay").classList.toggle("visible", paused);
           document.getElementById("pause-button").textContent =
               paused ? "▶ 再開" : "Ⅱ 一時停止";
+          document.getElementById("camera-button").textContent =
+              `◇ 視点 ${cameraYaw + 1}/4`;
           const guideButton = document.getElementById("guide-button");
           guideButton.classList.toggle("active", guideVisible);
           guideButton.setAttribute("aria-pressed", String(guideVisible));
@@ -1072,6 +1079,12 @@
               button.classList.toggle("active", active);
               button.setAttribute("aria-pressed", String(active));
           }
+        }
+
+        function rotateCamera() {
+          cameraYaw = (cameraYaw + 1) % 4;
+          updateHud();
+          setStatus(`立体視点を切り替えました (${cameraYaw + 1}/4)。`);
         }
 
         function selectTool(tool) {
@@ -1339,87 +1352,179 @@
           ctx.fill();
         }
 
-        function drawDeposit(x, y, kind) {
-          const centerX = x * TILE + TILE / 2;
-          const centerY = y * TILE + TILE / 2;
-          const color = kind === "iron" ? "#ee9e50" : "#65c7d2";
-          ctx.fillStyle = kind === "iron" ? "#573f2e" : "#294a4d";
+        function viewDimensions() {
+          return cameraYaw % 2 === 0
+            ? { columns: COLS, rows: ROWS }
+            : { columns: ROWS, rows: COLS };
+        }
+
+        function worldToView(x, y) {
+          switch (cameraYaw) {
+            case 1:
+              return { x: ROWS - 1 - y, y: x };
+            case 2:
+              return { x: COLS - 1 - x, y: ROWS - 1 - y };
+            case 3:
+              return { x: y, y: COLS - 1 - x };
+            default:
+              return { x, y };
+          }
+        }
+
+        function viewToWorld(x, y) {
+          switch (cameraYaw) {
+            case 1:
+              return { x: y, y: ROWS - 1 - x };
+            case 2:
+              return { x: COLS - 1 - x, y: ROWS - 1 - y };
+            case 3:
+              return { x: COLS - 1 - y, y: x };
+            default:
+              return { x, y };
+          }
+        }
+
+        function isoOrigin() {
+          const { columns, rows } = viewDimensions();
+          return {
+            x: WIDTH / 2 - ((columns - rows) * ISO_HALF_WIDTH) / 2,
+            y: (HEIGHT - (columns + rows) * ISO_HALF_HEIGHT) / 2 + ISO_HALF_HEIGHT,
+          };
+        }
+
+        function isoCenter(x, y) {
+          const view = worldToView(x, y);
+          const origin = isoOrigin();
+          return {
+            x: origin.x + (view.x - view.y) * ISO_HALF_WIDTH,
+            y: origin.y + (view.x + view.y) * ISO_HALF_HEIGHT,
+          };
+        }
+
+        function forEachDepth(callback) {
+          const { columns, rows } = viewDimensions();
+          for (let depth = 0; depth < columns + rows - 1; depth += 1) {
+            for (let viewX = 0; viewX < columns; viewX += 1) {
+              const viewY = depth - viewX;
+              if (viewX >= 0 && viewY >= 0 && viewY < rows) {
+                const world = viewToWorld(viewX, viewY);
+                callback(world.x, world.y);
+              }
+            }
+          }
+        }
+
+        function drawDiamond(center, fill, stroke = null) {
+          const points = [
+            [center.x, center.y - ISO_HALF_HEIGHT],
+            [center.x + ISO_HALF_WIDTH, center.y],
+            [center.x, center.y + ISO_HALF_HEIGHT],
+            [center.x - ISO_HALF_WIDTH, center.y],
+          ];
+          polygon(points, fill);
+          if (stroke) {
+            ctx.beginPath();
+            ctx.moveTo(points[0][0], points[0][1]);
+            for (let index = 1; index < points.length; index += 1) {
+              ctx.lineTo(points[index][0], points[index][1]);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        function drawCuboid(centerX, centerY, height, halfWidth, halfDepth, palette) {
+          const top = [
+            [centerX, centerY - height - halfDepth],
+            [centerX + halfWidth, centerY - height],
+            [centerX, centerY - height + halfDepth],
+            [centerX - halfWidth, centerY - height],
+          ];
+          const base = top.map(([x, y]) => [x, y + height]);
+          polygon([top[1], top[2], base[2], base[1]], palette.right);
+          polygon([top[2], top[3], base[3], base[2]], palette.front);
+          polygon(top, palette.top);
           ctx.beginPath();
-          ctx.arc(centerX, centerY, 20, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = `${color}66`;
+          ctx.moveTo(top[0][0], top[0][1]);
+          for (let index = 1; index < top.length; index += 1) {
+            ctx.lineTo(top[index][0], top[index][1]);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = palette.edge || "rgb(255 255 255 / 28%)";
           ctx.lineWidth = 1;
           ctx.stroke();
-          for (const [dx, dy, radius] of [
-            [-8, -4, 4],
-            [6, -7, 3],
-            [1, 7, 5],
-            [-8, 8, 2],
+        }
+
+        function drawIsoArrow(centerX, centerY, directionIndex, color, size = 1) {
+          const direction = directions[(directionIndex + cameraYaw) % directions.length];
+          const vectorX = (direction.x - direction.y) * ISO_HALF_WIDTH;
+          const vectorY = (direction.x + direction.y) * ISO_HALF_HEIGHT;
+          const startX = centerX - vectorX * 0.18 * size;
+          const startY = centerY - vectorY * 0.18 * size;
+          const tipX = centerX + vectorX * 0.26 * size;
+          const tipY = centerY + vectorY * 0.26 * size;
+          const angle = Math.atan2(vectorY, vectorX);
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 2.5 * size;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(
+            tipX - Math.cos(angle - 0.75) * 7 * size,
+            tipY - Math.sin(angle - 0.75) * 7 * size,
+          );
+          ctx.lineTo(
+            tipX - Math.cos(angle + 0.75) * 7 * size,
+            tipY - Math.sin(angle + 0.75) * 7 * size,
+          );
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        function drawDeposit(x, y, kind) {
+          const center = isoCenter(x, y);
+          const palette =
+            kind === "iron"
+              ? { top: "#ee9e50", right: "#a75d33", front: "#77452f" }
+              : { top: "#65c7d2", right: "#367e88", front: "#285760" };
+          for (const [dx, dy, scale] of [
+            [-13, 1, 0.7],
+            [0, -5, 0.95],
+            [12, 3, 0.72],
+            [-3, 7, 0.65],
           ]) {
-            ctx.fillStyle = color;
-            ctx.globalAlpha = 0.6 + radius / 20;
-            ctx.beginPath();
-            ctx.arc(centerX + dx, centerY + dy, radius, 0, Math.PI * 2);
-            ctx.fill();
+            drawCuboid(
+              center.x + dx,
+              center.y + dy,
+              3 + scale * 3,
+              5 * scale,
+              3 * scale,
+              palette,
+            );
           }
-          ctx.globalAlpha = 1;
           ctx.fillStyle = "#101715";
           ctx.font = "700 8px system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(kind === "iron" ? "鉄" : "銅", centerX, centerY + 1);
-        }
-
-        function drawDirection(x, y, direction, color = "#d5e0d7") {
-          const centerX = x * TILE + TILE / 2;
-          const centerY = y * TILE + TILE / 2;
-          const vector = directions[direction];
-          ctx.save();
-          ctx.translate(centerX, centerY);
-          ctx.rotate((direction * Math.PI) / 2);
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(13, 0);
-          ctx.lineTo(-7, -7);
-          ctx.lineTo(-4, 0);
-          ctx.lineTo(-7, 7);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
+          ctx.fillText(kind === "iron" ? "鉄" : "銅", center.x, center.y + 1);
         }
 
         function drawBelt(x, y, building) {
-          const left = x * TILE;
-          const top = y * TILE;
-          polygon(
-            [
-              [left + 10, top + 43],
-              [left + 50, top + 43],
-              [left + 46, top + 51],
-              [left + 10, top + 51],
-            ],
-            "#151e19",
-          );
-          roundedRect(left + 7, top + 7, TILE - 14, TILE - 18, 8);
-          ctx.fillStyle = "#26342d";
-          ctx.fill();
-          ctx.strokeStyle = "#536349";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.strokeStyle = "#82946d";
-          ctx.globalAlpha = 0.5;
-          ctx.lineWidth = 2;
-          const direction = directions[building.dir];
-          for (let offset = -10; offset <= 10; offset += 10) {
-            const x1 = left + TILE / 2 + offset * direction.y;
-            const y1 = top + TILE / 2 - offset * direction.x;
-            ctx.beginPath();
-            ctx.moveTo(x1 - direction.x * 9, y1 - direction.y * 9);
-            ctx.lineTo(x1 + direction.x * 9, y1 + direction.y * 9);
-            ctx.stroke();
-          }
-          ctx.globalAlpha = 1;
-          drawDirection(x, y, building.dir, "#d0e3bd");
+          const center = isoCenter(x, y);
+          drawCuboid(center.x, center.y + 3, 5, 20, 10, {
+            top: "#33443a",
+            right: "#18211c",
+            front: "#202d25",
+            edge: "#73866c",
+          });
+          drawIsoArrow(center.x, center.y - 3, building.dir, "#cde8b0", 0.72);
         }
 
         function drawBuilding(x, y, building) {
@@ -1427,116 +1532,91 @@
             drawBelt(x, y, building);
             return;
           }
-          const left = x * TILE;
-          const top = y * TILE;
-          const pad = 7;
-          const color =
-            building.type === "miner"
-              ? "#a77746"
-              : building.type === "smelter"
-                ? "#ba6849"
-                : "#607e82";
-          polygon(
-            [
-              [left + 52, top + 14],
-              [left + 52, top + 43],
-              [left + 46, top + 50],
-              [left + 46, top + 21],
-            ],
-            "#101714",
-          );
-          polygon(
-            [
-              [left + 14, top + 46],
-              [left + 46, top + 46],
-              [left + 46, top + 53],
-              [left + 14, top + 53],
-            ],
-            "#202b25",
-          );
-          roundedRect(left + pad, top + pad, TILE - pad * 2, TILE - pad * 2 - 7, 9);
-          ctx.fillStyle = "#1b2520";
-          ctx.fill();
-          ctx.strokeStyle = `${color}cc`;
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          const center = isoCenter(x, y);
+          const palettes = {
+            miner: { top: "#715536", right: "#30271e", front: "#4b3726", edge: "#d0a15e" },
+            smelter: { top: "#693d34", right: "#321f1d", front: "#482a28", edge: "#d77d59" },
+            assembler: { top: "#36565a", right: "#1d3035", front: "#294248", edge: "#8fc6bd" },
+          };
+          const height = 28;
+          const topY = center.y - height;
+          drawCuboid(center.x, center.y, height, 23, 12, palettes[building.type]);
 
           if (building.type === "miner") {
-            ctx.fillStyle = "#9c713e";
+            const spin = animationTime * 1.7;
+            ctx.save();
+            ctx.translate(center.x, topY - 1);
+            ctx.rotate(spin);
+            ctx.fillStyle = "#f2cd7a";
+            ctx.fillRect(-10, -2, 20, 4);
+            ctx.fillRect(-2, -7, 4, 14);
+            ctx.restore();
+            ctx.strokeStyle = "#e9c987";
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(left + 19, top + 41);
-            ctx.lineTo(left + 25, top + 20);
-            ctx.lineTo(left + 34, top + 20);
-            ctx.lineTo(left + 41, top + 41);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = "#d6a960";
-            ctx.fillRect(left + 27, top + 16 + Math.sin(animationTime * 5) * 2, 5, 23);
-            ctx.fillStyle = "#e9c987";
-            ctx.fillRect(left + 22, top + 24, 14, 4);
-          } else if (building.type === "smelter") {
-            roundedRect(left + 17, top + 16, 26, 29, 4);
-            ctx.fillStyle = "#704437";
-            ctx.fill();
-            ctx.strokeStyle = "#d47e52";
-            ctx.lineWidth = 1.5;
+            ctx.moveTo(center.x, topY + 2);
+            ctx.lineTo(center.x, topY + 10);
             ctx.stroke();
+          } else if (building.type === "smelter") {
+            ctx.fillStyle = "#2c2522";
+            ctx.beginPath();
+            ctx.ellipse(center.x, topY, 9, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
             ctx.fillStyle = "#f3a45b";
             ctx.globalAlpha = 0.72 + Math.sin(animationTime * 7) * 0.2;
             ctx.beginPath();
-            ctx.moveTo(left + 24, top + 40);
-            ctx.quadraticCurveTo(left + 20, top + 30, left + 30, top + 25 + Math.sin(animationTime * 6) * 2);
-            ctx.quadraticCurveTo(left + 39, top + 33, left + 35, top + 40);
-            ctx.closePath();
+            ctx.ellipse(center.x, topY - 1, 5, 2.5, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.globalAlpha = 1;
           } else {
-            ctx.strokeStyle = "#8fc6bd";
+            ctx.save();
+            ctx.translate(center.x, topY);
+            ctx.rotate(animationTime * 1.5);
+            ctx.strokeStyle = "#a9e3d5";
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(left + 30, top + 29, 10, 0, Math.PI * 2);
+            ctx.arc(0, 0, 8, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.fillStyle = "#8fc6bd";
-            ctx.beginPath();
-            ctx.arc(left + 30, top + 29, 3, 0, Math.PI * 2);
-            ctx.fill();
-            for (let angle = 0; angle < 6; angle += 1) {
+            ctx.fillStyle = "#a9e3d5";
+            for (let tooth = 0; tooth < 6; tooth += 1) {
               ctx.save();
-              ctx.translate(left + 30, top + 29);
-              ctx.rotate((angle * Math.PI) / 3 + animationTime * 1.5);
-              ctx.fillRect(-2, -15, 4, 5);
+              ctx.rotate((tooth * Math.PI) / 3);
+              ctx.fillRect(-2, -12, 4, 5);
               ctx.restore();
             }
+            ctx.restore();
           }
 
-          drawDirection(x, y, building.dir, "#e0e9df");
+          drawIsoArrow(center.x + 16, topY + 10, building.dir, "#e0e9df", 0.43);
           const label =
             building.type === "miner"
-              ? `掘 ${building.buffer}`
+              ? `採掘 ${building.buffer}`
               : building.type === "smelter"
                 ? `鉱石 ${building.inputOre}`
                 : `板材 ${building.inputPlates}`;
           ctx.fillStyle = "#d1dbd2";
           ctx.font = "700 8px system-ui, sans-serif";
           ctx.textAlign = "center";
-          ctx.textBaseline = "alphabetic";
-          ctx.fillText(label, left + TILE / 2, top + 54);
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, center.x, center.y + 8);
           if (building.buffer > 0) {
             ctx.fillStyle = "#b7ef72";
             ctx.beginPath();
-            ctx.arc(left + 48, top + 12, 8, 0, Math.PI * 2);
+            ctx.arc(center.x + 19, topY + 1, 7, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = "#18211e";
             ctx.font = "700 8px system-ui, sans-serif";
             ctx.textBaseline = "middle";
-            ctx.fillText(String(building.buffer), left + 48, top + 12);
+            ctx.fillText(String(building.buffer), center.x + 19, topY + 1);
           }
         }
 
         function drawItem(item) {
           const direction = directions[buildingAt(item.x, item.y)?.dir ?? 0];
-          const centerX = (item.x + 0.5 + direction.x * item.progress) * TILE;
-          const centerY = (item.y + 0.5 + direction.y * item.progress) * TILE;
+          const origin = isoCenter(item.x, item.y);
+          const destination = isoCenter(item.x + direction.x, item.y + direction.y);
+          const centerX = origin.x + (destination.x - origin.x) * item.progress;
+          const centerY = origin.y + (destination.y - origin.y) * item.progress;
           const colors = {
             iron: "#f0a45b",
             copper: "#75d0d5",
@@ -1544,23 +1624,12 @@
             gear: "#b7ef72",
           };
           const color = colors[item.kind] || "#f0a45b";
-          ctx.save();
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 9;
-          ctx.fillStyle = color;
-          if (item.kind === "gear") {
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "#293524";
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, 3, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            roundedRect(centerX - 7, centerY - 5, 14, 10, 3);
-            ctx.fill();
-          }
-          ctx.restore();
+          drawCuboid(centerX, centerY, 8, 7, 4, {
+            top: color,
+            right: "#765b3b",
+            front: "#57432f",
+            edge: "rgb(255 255 255 / 45%)",
+          });
         }
 
         function canPlaceAt(x, y) {
@@ -1575,123 +1644,174 @@
         function drawGuide() {
           if (!guideVisible) return;
           ctx.save();
-          for (const [key, type] of starterRoute) {
-            const [x, y] = key.split(",").map(Number);
-            if (buildingAt(x, y)) continue;
-            const left = x * TILE;
-            const top = y * TILE;
-            roundedRect(left + 8, top + 8, TILE - 16, TILE - 16, 8);
-            ctx.fillStyle = "rgb(131 208 193 / 9%)";
-            ctx.fill();
-            ctx.strokeStyle = "rgb(131 208 193 / 68%)";
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([4, 4]);
-            ctx.stroke();
-            ctx.setLineDash([]);
+          forEachDepth((x, y) => {
+            const type = starterRoute.get(keyFor(x, y));
+            if (!type) return;
+            if (buildingAt(x, y)) return;
+            const center = isoCenter(x, y);
+            drawDiamond(center, "rgb(131 208 193 / 12%)", "rgb(131 208 193 / 76%)");
             if (type === "belt") {
-              drawDirection(x, y, 0, "#83d0c1");
+              drawIsoArrow(center.x, center.y, 0, "#83d0c1", 0.62);
             } else {
               ctx.fillStyle = "#83d0c1";
-              ctx.font = "700 10px system-ui, sans-serif";
+              ctx.font = "700 11px system-ui, sans-serif";
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
-              ctx.fillText(buildingMarks[type], left + TILE / 2, top + TILE / 2);
+              ctx.fillText(buildingMarks[type], center.x, center.y);
             }
-          }
+          });
           ctx.restore();
         }
 
         function drawPreview() {
           if (!hoverCell) return;
           const { x, y } = hoverCell;
-          const left = x * TILE;
-          const top = y * TILE;
+          const center = isoCenter(x, y);
           const valid = canPlaceAt(x, y);
           const color = selectedTool === "erase" ? "#ff8e78" : valid ? "#b7ef72" : "#f08c72";
 
           ctx.save();
-          ctx.globalAlpha = selectedTool === "erase" ? 0.5 : 0.58;
-          ctx.fillStyle = valid ? "rgb(183 239 114 / 16%)" : "rgb(240 140 114 / 15%)";
-          roundedRect(left + 6, top + 6, TILE - 12, TILE - 12, 9);
-          ctx.fill();
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 2;
-          ctx.setLineDash([5, 4]);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.globalAlpha = selectedTool === "erase" ? 0.66 : 0.78;
+          drawDiamond(
+            center,
+            valid ? "rgb(183 239 114 / 20%)" : "rgb(240 140 114 / 18%)",
+            color,
+          );
 
           if (selectedTool === "erase") {
             ctx.fillStyle = color;
             ctx.font = "700 24px system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText("×", left + TILE / 2, top + TILE / 2);
+            ctx.fillText("×", center.x, center.y);
           } else if (selectedTool === "belt" && buildingAt(x, y)?.type === "belt") {
-            drawDirection(x, y, (buildingAt(x, y).dir + 1) % directions.length, color);
+            drawIsoArrow(center.x, center.y, (buildingAt(x, y).dir + 1) % directions.length, color);
           } else {
-            drawDirection(x, y, buildDirection, color);
+            drawIsoArrow(center.x, center.y, buildDirection, color, 0.8);
             ctx.fillStyle = color;
             ctx.font = "700 10px system-ui, sans-serif";
             ctx.textAlign = "center";
-            ctx.textBaseline = "alphabetic";
-            ctx.fillText(buildingMarks[selectedTool], left + TILE / 2, top + 49);
+            ctx.textBaseline = "middle";
+            ctx.fillText(buildingMarks[selectedTool], center.x, center.y + 2);
           }
           ctx.restore();
         }
 
         function drawField() {
           ctx.clearRect(0, 0, WIDTH, HEIGHT);
-          for (let y = 0; y < ROWS; y += 1) {
-            for (let x = 0; x < COLS; x += 1) {
-              const left = x * TILE;
-              const top = y * TILE;
-              const exit = x === COLS - 1;
-              ctx.fillStyle = exit
-                ? (y % 2 === 0 ? "#293626" : "#263323")
-                : ((x + y) % 2 === 0 ? "#293129" : "#272f28");
-              ctx.fillRect(left, top, TILE, TILE);
-              if (exit) {
-                ctx.fillStyle = "rgb(183 239 114 / 12%)";
-                ctx.fillRect(left, top, TILE, TILE);
-                ctx.fillStyle = "#b7ef72";
-                ctx.globalAlpha = 0.52;
-                ctx.fillRect(left + 3, top + 7, 2, TILE - 14);
-                ctx.globalAlpha = 1;
-              }
-              ctx.strokeStyle = "#3b453b";
-              ctx.lineWidth = 1;
-              ctx.strokeRect(left + 0.5, top + 0.5, TILE, TILE);
-              const deposit = depositAt(x, y);
-              if (deposit) drawDeposit(x, y, deposit);
+          ctx.fillStyle = "#1a231e";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+          const dimensions = viewDimensions();
+          const originCell = viewToWorld(0, 0);
+          const rightCell = viewToWorld(dimensions.columns - 1, 0);
+          const bottomCell = viewToWorld(dimensions.columns - 1, dimensions.rows - 1);
+          const leftCell = viewToWorld(0, dimensions.rows - 1);
+          const topCenter = isoCenter(originCell.x, originCell.y);
+          const top = { x: topCenter.x, y: topCenter.y - ISO_HALF_HEIGHT };
+          const rightCenter = isoCenter(rightCell.x, rightCell.y);
+          const right = { x: rightCenter.x + ISO_HALF_WIDTH, y: rightCenter.y };
+          const bottomCenter = isoCenter(bottomCell.x, bottomCell.y);
+          const bottom = { x: bottomCenter.x, y: bottomCenter.y + ISO_HALF_HEIGHT };
+          const leftCenter = isoCenter(leftCell.x, leftCell.y);
+          const left = { x: leftCenter.x - ISO_HALF_WIDTH, y: leftCenter.y };
+          polygon(
+            [
+              [right.x, right.y],
+              [bottom.x, bottom.y],
+              [bottom.x, bottom.y + 14],
+              [right.x, right.y + 14],
+            ],
+            "#1a241e",
+          );
+          polygon(
+            [
+              [bottom.x, bottom.y],
+              [left.x, left.y],
+              [left.x, left.y + 14],
+              [bottom.x, bottom.y + 14],
+            ],
+            "#28352a",
+          );
+          polygon(
+            [
+              [top.x, top.y],
+              [right.x, right.y],
+              [bottom.x, bottom.y],
+              [left.x, left.y],
+            ],
+            "#344236",
+          );
+          forEachDepth((x, y) => {
+            const center = isoCenter(x, y);
+            const isExit = x === COLS - 1;
+            const shade = (x + y) % 2 === 0 ? "#344036" : "#2f3a32";
+            drawDiamond(
+              center,
+              isExit ? (y % 2 === 0 ? "#3d5033" : "#37482f") : shade,
+              isExit ? "#719451" : "#465348",
+            );
+            if (isExit) {
+              drawDiamond(center, "rgb(183 239 114 / 8%)", "rgb(183 239 114 / 28%)");
             }
-          }
+            const deposit = depositAt(x, y);
+            if (deposit) drawDeposit(x, y, deposit);
+          });
 
           drawGuide();
-          for (let y = 0; y < ROWS; y += 1) {
-            for (let x = 0; x < COLS; x += 1) {
-              const building = buildingAt(x, y);
-              if (building) drawBuilding(x, y, building);
-            }
-          }
-          for (const item of items) drawItem(item);
+          forEachDepth((x, y) => {
+            const building = buildingAt(x, y);
+            if (building) drawBuilding(x, y, building);
+          });
+          [...items]
+            .sort((a, b) => a.x + a.y - (b.x + b.y))
+            .forEach(drawItem);
 
           if (hoverCell) {
-            const left = hoverCell.x * TILE;
-            const top = hoverCell.y * TILE;
-            ctx.fillStyle = "rgb(219 243 183 / 9%)";
-            ctx.fillRect(left, top, TILE, TILE);
-            ctx.strokeStyle = "rgb(207 245 161 / 75%)";
-            ctx.lineWidth = 2;
-            ctx.strokeRect(left + 2, top + 2, TILE - 4, TILE - 4);
+            drawDiamond(
+              isoCenter(hoverCell.x, hoverCell.y),
+              "rgb(219 243 183 / 9%)",
+              "rgb(207 245 161 / 75%)",
+            );
           }
           drawPreview();
         }
 
         function cellFromPointer(event) {
           const bounds = canvas.getBoundingClientRect();
-          const x = Math.floor(((event.clientX - bounds.left) / bounds.width) * COLS);
-          const y = Math.floor(((event.clientY - bounds.top) / bounds.height) * ROWS);
-          return inside(x, y) ? { x, y } : null;
+          const canvasX = ((event.clientX - bounds.left) / bounds.width) * WIDTH;
+          const canvasY = ((event.clientY - bounds.top) / bounds.height) * HEIGHT;
+          let selected = null;
+          let closest = Infinity;
+          forEachDepth((x, y) => {
+            const building = buildingAt(x, y);
+            if (!building || building.type === "belt") return;
+            const center = isoCenter(x, y);
+            const height = 28;
+            if (
+              Math.abs(canvasX - center.x) > 26 ||
+              canvasY < center.y - height - 14 ||
+              canvasY > center.y + 12
+            ) {
+              return;
+            }
+            const distance =
+              Math.abs(canvasX - center.x) / 26 +
+              Math.abs(canvasY - (center.y - height / 2)) / (height + 14);
+            if (distance < closest) {
+              closest = distance;
+              selected = { x, y };
+            }
+          });
+          if (selected) return selected;
+
+          const origin = isoOrigin();
+          const horizontal = (canvasX - origin.x) / ISO_HALF_WIDTH;
+          const vertical = (canvasY - origin.y) / ISO_HALF_HEIGHT;
+          const viewX = Math.round((horizontal + vertical) / 2);
+          const viewY = Math.round((vertical - horizontal) / 2);
+          const world = viewToWorld(viewX, viewY);
+          return inside(world.x, world.y) ? world : null;
         }
 
         canvas.addEventListener("pointermove", (event) => {
@@ -1756,6 +1876,7 @@
               : "配置ガイドを非表示にしました。",
           );
         });
+        document.getElementById("camera-button").addEventListener("click", rotateCamera);
         for (const button of speedButtons) {
           button.addEventListener("click", () => {
             gameSpeed = Number(button.dataset.speed);
@@ -1773,6 +1894,7 @@
           gearsSold = 0;
           paused = false;
           gameSpeed = 1;
+          cameraYaw = 0;
           selectedTool = "miner";
           buildDirection = 0;
           selectTool("miner");
@@ -1788,6 +1910,8 @@
           const keys = { "1": "miner", "2": "belt", "3": "smelter", "4": "assembler", "5": "erase", x: "erase" };
           if (keys[event.key.toLowerCase()]) {
             selectTool(keys[event.key.toLowerCase()]);
+          } else if (event.key.toLowerCase() === "c") {
+            rotateCamera();
           } else if (event.key.toLowerCase() === "r") {
             buildDirection = (buildDirection + 1) % directions.length;
             updateHud();
