@@ -402,6 +402,93 @@
         background: #202820;
       }
 
+      .fps-hud {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        display: none;
+        pointer-events: none;
+      }
+
+      .canvas-wrap.first-person .fps-hud {
+        display: block;
+      }
+
+      .fps-crosshair {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 14px;
+        height: 14px;
+        transform: translate(-50%, -50%);
+      }
+
+      .fps-crosshair::before,
+      .fps-crosshair::after {
+        position: absolute;
+        top: 6px;
+        left: 0;
+        width: 14px;
+        height: 2px;
+        background: #e6eee8;
+        content: "";
+        filter: drop-shadow(0 1px 2px #101715);
+      }
+
+      .fps-crosshair::after {
+        transform: rotate(90deg);
+      }
+
+      .fps-help {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        padding: 6px 10px;
+        transform: translateX(-50%);
+        border: 1px solid rgb(230 238 232 / 25%);
+        border-radius: 7px;
+        background: rgb(16 23 21 / 78%);
+        color: #e6eee8;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .touch-pad {
+        position: absolute;
+        bottom: 48px;
+        left: 14px;
+        display: none;
+        grid-template: repeat(2, 42px) / repeat(3, 42px);
+        gap: 4px;
+        pointer-events: auto;
+        touch-action: none;
+      }
+
+      .touch-pad button {
+        border: 1px solid rgb(230 238 232 / 35%);
+        border-radius: 8px;
+        background: rgb(16 23 21 / 72%);
+        color: #e6eee8;
+        font-size: 16px;
+        touch-action: none;
+      }
+
+      .touch-pad [data-move="w"] {
+        grid-area: 1 / 2;
+      }
+
+      .touch-pad [data-move="a"] {
+        grid-area: 2 / 1;
+      }
+
+      .touch-pad [data-move="s"] {
+        grid-area: 2 / 2;
+      }
+
+      .touch-pad [data-move="d"] {
+        grid-area: 2 / 3;
+      }
+
       canvas {
         display: block;
         width: 100%;
@@ -566,6 +653,7 @@
 
       .pause-overlay {
         position: absolute;
+        z-index: 3;
         inset: 0;
         display: none;
         place-items: center;
@@ -668,13 +756,45 @@
           overflow: auto;
         }
 
+        .canvas-wrap.first-person {
+          overflow: hidden;
+          touch-action: none;
+        }
+
         canvas {
           min-width: 720px;
           touch-action: pan-x pan-y;
         }
 
+        .canvas-wrap.first-person canvas {
+          width: 100%;
+          min-width: 0;
+          touch-action: none;
+        }
+
+        .canvas-wrap.first-person .touch-pad {
+          display: grid;
+        }
+
         .mobile-map-hint {
           display: inline-flex;
+        }
+      }
+
+      @media (pointer: coarse) {
+        .canvas-wrap.first-person {
+          overflow: hidden;
+          touch-action: none;
+        }
+
+        .canvas-wrap.first-person canvas {
+          width: 100%;
+          min-width: 0;
+          touch-action: none;
+        }
+
+        .canvas-wrap.first-person .touch-pad {
+          display: grid;
         }
       }
 
@@ -694,7 +814,7 @@
         <div class="brand-mark" aria-hidden="true">F</div>
         <div>
           <h1>FOUNDRY FIELDS</h1>
-          <p>立体工場シミュレーション</p>
+          <p>一人称3D工場シミュレーション</p>
         </div>
       </div>
       <div class="stats" aria-label="工場の資源">
@@ -734,7 +854,7 @@
         <aside class="panel tools-panel">
           <div class="panel-heading">
             <h3>建設メニュー</h3>
-            <p>設備を選んで、マップをクリック。</p>
+            <p>設備を選んで、照準またはマップをクリック。</p>
           </div>
           <div class="tool-list" id="tool-list">
             <button class="tool-card active" type="button" data-tool="miner" aria-pressed="true">
@@ -767,7 +887,8 @@
             <button class="rotate-button" id="rotate-button" type="button">↻ 向きを変更</button>
             <p class="key-hint">
               選択 <kbd>1</kbd>–<kbd>5</kbd> · 回転 <kbd>R</kbd><br>
-              視点 <kbd>C</kbd> · 一時停止 <kbd>Space</kbd><br>
+              移動 <kbd>WASD</kbd> · 視点 <kbd>C</kbd><br>
+              一時停止 <kbd>Space</kbd><br>
               撤去 <kbd>X</kbd>
             </p>
           </div>
@@ -779,17 +900,27 @@
             <div class="game-controls">
               <button class="control-button" id="pause-button" type="button">Ⅱ 一時停止</button>
               <button class="guide-button active" id="guide-button" type="button" aria-pressed="true">✦ 配置ガイド</button>
-              <button class="control-button" id="camera-button" type="button" title="C キーでも視点を回転できます">◇ 視点を回転</button>
+              <button class="control-button" id="camera-button" type="button" title="一人称視点と俯瞰視点を切り替えます">一人称視点</button>
               <div class="speed-group" role="group" aria-label="ゲーム速度">
                 <button class="speed-button active" type="button" data-speed="1" aria-pressed="true">1×</button>
                 <button class="speed-button" type="button" data-speed="2" aria-pressed="false">2×</button>
                 <button class="speed-button" type="button" data-speed="4" aria-pressed="false">4×</button>
               </div>
             </div>
-            <span class="status" id="status" role="status" aria-live="polite">鉄鉱脈に採掘機を置いて始めよう。</span>
+            <span class="status" id="status" role="status" aria-live="polite">WASDで工場内を移動し、採掘機を鉱脈に設置しよう。</span>
           </div>
-          <div class="canvas-wrap">
+          <div class="canvas-wrap" id="factory-wrap">
             <canvas id="factory" width="960" height="600" aria-label="WebGLの3D工場建設マップ"></canvas>
+            <div class="fps-hud" id="fps-hud" aria-hidden="true">
+              <span class="fps-crosshair"></span>
+              <span class="fps-help">WASD/パッド 移動 · マウス/ドラッグ 視点 · 照準で建設</span>
+              <div class="touch-pad" id="touch-pad" aria-label="移動パッド">
+                <button type="button" data-move="w" aria-label="前進">▲</button>
+                <button type="button" data-move="a" aria-label="左へ移動">◀</button>
+                <button type="button" data-move="s" aria-label="後退">▼</button>
+                <button type="button" data-move="d" aria-label="右へ移動">▶</button>
+              </div>
+            </div>
             <div class="pause-overlay" id="pause-overlay">一時停止中</div>
           </div>
           <div class="board-legend">
@@ -829,10 +960,11 @@
             <section>
               <p class="recipe-label">操作方法</p>
               <div class="controls">
-                <div><span>建設</span><span>設備を選んでクリック</span></div>
+                <div><span>建設</span><span>照準を合わせてクリック</span></div>
                 <div><span>速度</span><span>1× / 2× / 4×</span></div>
                 <div><span>設備の向き</span><span>R または右クリック</span></div>
-                <div><span>カメラ視点</span><span>C キー / 視点ボタン</span></div>
+                <div><span>一人称視点</span><span>WASD + マウス / タッチパッド</span></div>
+                <div><span>俯瞰視点</span><span>C / 視点ボタンで切替</span></div>
                 <div><span>撤去</span><span>建設費の半額を返金</span></div>
               </div>
             </section>
@@ -905,6 +1037,9 @@
           ["12,7", "iron"],
         ]);
         const canvas = document.getElementById("factory");
+        const canvasWrap = document.getElementById("factory-wrap");
+        const fpsHud = document.getElementById("fps-hud");
+        const touchPadButtons = [...document.querySelectorAll(".touch-pad button")];
         const statusEl = document.getElementById("status");
         const toolButtons = [...document.querySelectorAll(".tool-card")];
         const speedButtons = [...document.querySelectorAll(".speed-button")];
@@ -954,7 +1089,18 @@
         let items = [];
         let selectedTool = "miner";
         let buildDirection = 0;
+        let cameraMode = "firstPerson";
         let cameraYaw = 0;
+        let playerX = (COLS - 1) / 2;
+        let playerZ = ROWS - 1.1;
+        let playerYaw = 0;
+        let playerPitch = -0.32;
+        const movementKeys = new Set();
+        let fallbackLookPointerId = null;
+        let fallbackLookPosition = null;
+        let fallbackLookMoved = false;
+        let fallbackLookButton = 0;
+        let pointerLockUnavailable = false;
         let gameSpeed = 1;
         let credits = 260;
         let oreMined = 0;
@@ -1106,8 +1252,14 @@
           document.getElementById("pause-overlay").classList.toggle("visible", paused);
           document.getElementById("pause-button").textContent =
               paused ? "▶ 再開" : "Ⅱ 一時停止";
-          document.getElementById("camera-button").textContent =
-              `◇ 視点 ${cameraYaw + 1}/4`;
+          const cameraButton = document.getElementById("camera-button");
+          const isFirstPerson = cameraMode === "firstPerson";
+          cameraButton.textContent = isFirstPerson ? "▦ 俯瞰視点" : "◉ 一人称視点";
+          cameraButton.title = isFirstPerson
+            ? "俯瞰視点に切り替えます"
+            : "一人称視点に切り替えます";
+          canvasWrap.classList.toggle("first-person", isFirstPerson);
+          fpsHud.setAttribute("aria-hidden", String(!isFirstPerson));
           const guideButton = document.getElementById("guide-button");
           guideButton.classList.toggle("active", guideVisible);
           guideButton.setAttribute("aria-pressed", String(guideVisible));
@@ -1122,10 +1274,30 @@
         }
 
         function rotateCamera() {
+          if (cameraMode === "firstPerson") {
+            toggleCameraMode();
+            return;
+          }
           cameraYaw = (cameraYaw + 1) % 4;
           updateCamera();
           updateHud();
-          setStatus(`立体視点を切り替えました (${cameraYaw + 1}/4)。`);
+          setStatus(`俯瞰カメラを回転しました (${cameraYaw + 1}/4)。`);
+        }
+
+        function toggleCameraMode() {
+          cameraMode = cameraMode === "firstPerson" ? "orbit" : "firstPerson";
+          movementKeys.clear();
+          if (cameraMode !== "firstPerson" && document.pointerLockElement === canvas) {
+            document.exitPointerLock?.();
+          }
+          updateCamera();
+          updateHud();
+          setStatus(
+            cameraMode === "firstPerson"
+              ? "一人称視点：WASDで移動、マウスで視点操作。クリックでポインターを固定します。"
+              : "俯瞰視点に切り替えました。Cキーでカメラを回転できます。",
+            5000,
+          );
         }
 
         function selectTool(tool) {
@@ -1167,6 +1339,14 @@
             existing.dir = (existing.dir + 1) % directions.length;
             setStatus(`コンベアを${["東", "南", "西", "北"][existing.dir]}向きにしました。`);
             saveGame();
+            return;
+          }
+          if (
+            cameraMode === "firstPerson" &&
+            Math.abs(playerX - x) < 0.43 &&
+            Math.abs(playerZ - y) < 0.43
+          ) {
+            setStatus("足元には設備を設置できません。少し離れてから設置してください。");
             return;
           }
           if (existing) {
@@ -1376,6 +1556,13 @@
           const deposit = depositAt(x, y);
           if (selectedTool === "erase") return Boolean(existing);
           if (selectedTool === "belt" && existing?.type === "belt") return true;
+          if (
+            cameraMode === "firstPerson" &&
+            Math.abs(playerX - x) < 0.43 &&
+            Math.abs(playerZ - y) < 0.43
+          ) {
+            return false;
+          }
           if (existing || credits < costs[selectedTool]) return false;
           return selectedTool === "miner" ? Boolean(deposit) : !deposit;
         }
@@ -1789,6 +1976,14 @@
         }
 
         function updateCamera() {
+          if (cameraMode === "firstPerson") {
+            camera.position.set(playerX, 1.65, playerZ);
+            camera.rotation.order = "YXZ";
+            camera.rotation.set(playerPitch, playerYaw, 0, "YXZ");
+            camera.updateProjectionMatrix();
+            camera.updateMatrixWorld(true);
+            return;
+          }
           const angle = Math.PI / 4 + cameraYaw * Math.PI / 2;
           const radius = 23;
           camera.position.set(
@@ -1799,6 +1994,59 @@
           camera.lookAt(centerTarget);
           camera.updateProjectionMatrix();
           camera.updateMatrixWorld(true);
+        }
+
+        function rotatePlayerLook(deltaX, deltaY) {
+          playerYaw -= deltaX * 0.0025;
+          playerPitch = Math.max(-1.25, Math.min(0.45, playerPitch - deltaY * 0.002));
+          updateCamera();
+        }
+
+        function playerBlockedAt(x, z) {
+          for (let y = 0; y < ROWS; y += 1) {
+            for (let cellX = 0; cellX < COLS; cellX += 1) {
+              if (
+                buildingAt(cellX, y) &&
+                Math.abs(x - cellX) < 0.43 &&
+                Math.abs(z - y) < 0.43
+              ) {
+                return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        function movePlayer(delta) {
+          if (cameraMode !== "firstPerson" || delta <= 0) return;
+          const forward = { x: -Math.sin(playerYaw), z: -Math.cos(playerYaw) };
+          const right = { x: Math.cos(playerYaw), z: -Math.sin(playerYaw) };
+          let moveX = 0;
+          let moveZ = 0;
+          if (movementKeys.has("w") || movementKeys.has("arrowup")) {
+            moveX += forward.x;
+            moveZ += forward.z;
+          }
+          if (movementKeys.has("s") || movementKeys.has("arrowdown")) {
+            moveX -= forward.x;
+            moveZ -= forward.z;
+          }
+          if (movementKeys.has("d") || movementKeys.has("arrowright")) {
+            moveX += right.x;
+            moveZ += right.z;
+          }
+          if (movementKeys.has("a") || movementKeys.has("arrowleft")) {
+            moveX -= right.x;
+            moveZ -= right.z;
+          }
+          const magnitude = Math.hypot(moveX, moveZ);
+          if (!magnitude) return;
+          const distance = (3.4 * delta) / magnitude;
+          const nextX = Math.max(-0.35, Math.min(COLS - 0.65, playerX + moveX * distance));
+          const nextZ = Math.max(-0.35, Math.min(ROWS - 0.65, playerZ + moveZ * distance));
+          if (!playerBlockedAt(nextX, playerZ)) playerX = nextX;
+          if (!playerBlockedAt(playerX, nextZ)) playerZ = nextZ;
+          updateCamera();
         }
 
         function resizeRenderer() {
@@ -1817,11 +2065,16 @@
         }
 
         function cellFromPointer(event) {
-          const bounds = canvas.getBoundingClientRect();
-          pointer.set(
-            ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-            -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
-          );
+          if (cameraMode === "firstPerson") {
+            pointer.set(0, 0);
+          } else {
+            if (!event) return null;
+            const bounds = canvas.getBoundingClientRect();
+            pointer.set(
+              ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+              -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+            );
+          }
           camera.updateMatrixWorld(true);
           raycaster.setFromCamera(pointer, camera);
           const hit = raycaster.intersectObjects(
@@ -1840,7 +2093,53 @@
           return inside(x, y) ? { x, y } : null;
         }
 
+        function interactAtCell(button) {
+          const cell = cellFromPointer();
+          if (!cell) return;
+          if (button === 2) {
+            rotateAt(cell.x, cell.y);
+          } else if (button === 0) {
+            placeBuilding(cell.x, cell.y);
+          }
+        }
+
+        function beginFallbackLook(event) {
+          fallbackLookPointerId = event.pointerId;
+          fallbackLookPosition = { x: event.clientX, y: event.clientY };
+          fallbackLookMoved = false;
+          fallbackLookButton = event.button;
+          canvas.setPointerCapture?.(event.pointerId);
+        }
+
+        function requestPointerLock() {
+          try {
+            const request = canvas.requestPointerLock();
+            if (request?.catch) {
+              request.catch(() => {
+                pointerLockUnavailable = true;
+                setStatus("マウス固定が使えません。ドラッグで視点を動かし、クリックで建設できます。");
+              });
+            }
+          } catch {
+            pointerLockUnavailable = true;
+            setStatus("マウス固定が使えません。ドラッグで視点を動かし、クリックで建設できます。");
+          }
+        }
+
         canvas.addEventListener("pointermove", (event) => {
+          if (cameraMode === "firstPerson") {
+            if (document.pointerLockElement === canvas) {
+              rotatePlayerLook(event.movementX || 0, event.movementY || 0);
+            } else if (fallbackLookPointerId === event.pointerId && fallbackLookPosition) {
+              const deltaX = event.clientX - fallbackLookPosition.x;
+              const deltaY = event.clientY - fallbackLookPosition.y;
+              fallbackLookPosition = { x: event.clientX, y: event.clientY };
+              if (Math.hypot(deltaX, deltaY) > 3) fallbackLookMoved = true;
+              rotatePlayerLook(deltaX, deltaY);
+            }
+            hoverCell = cellFromPointer();
+            return;
+          }
           hoverCell = cellFromPointer(event);
           if (
             dragging &&
@@ -1856,9 +2155,26 @@
           }
         });
         canvas.addEventListener("pointerleave", () => {
-          hoverCell = null;
+          if (cameraMode !== "firstPerson") hoverCell = null;
         });
         canvas.addEventListener("pointerdown", (event) => {
+          if (cameraMode === "firstPerson") {
+            event.preventDefault();
+            if (document.pointerLockElement !== canvas) {
+              if (
+                event.pointerType === "touch" ||
+                pointerLockUnavailable ||
+                typeof canvas.requestPointerLock !== "function"
+              ) {
+                beginFallbackLook(event);
+              } else {
+                requestPointerLock();
+              }
+              return;
+            }
+            interactAtCell(event.button);
+            return;
+          }
           const cell = cellFromPointer(event);
           if (!cell) return;
           if (event.button === 2) {
@@ -1870,16 +2186,41 @@
           canvas.setPointerCapture?.(event.pointerId);
           placeBuilding(cell.x, cell.y);
         });
-        canvas.addEventListener("pointerup", () => {
+        canvas.addEventListener("pointerup", (event) => {
+          if (fallbackLookPointerId !== null && event.pointerId === fallbackLookPointerId) {
+            if (!fallbackLookMoved) interactAtCell(fallbackLookButton);
+            fallbackLookPointerId = null;
+            fallbackLookPosition = null;
+            fallbackLookMoved = false;
+          }
           dragging = false;
           lastPaintedCell = "";
         });
         canvas.addEventListener("pointercancel", () => {
+          fallbackLookPointerId = null;
+          fallbackLookPosition = null;
+          fallbackLookMoved = false;
           dragging = false;
           lastPaintedCell = "";
         });
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+        document.addEventListener("pointerlockchange", () => {
+          if (cameraMode === "firstPerson" && document.pointerLockElement === canvas) {
+            setStatus("一人称視点：WASDで移動、マウスで視点操作。クリックで建設、Escで解除。", 5000);
+          }
+        });
         window.addEventListener("resize", resizeRenderer);
+
+        for (const button of touchPadButtons) {
+          button.addEventListener("pointerdown", (event) => {
+            event.preventDefault();
+            movementKeys.add(button.dataset.move);
+            button.setPointerCapture?.(event.pointerId);
+          });
+          for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+            button.addEventListener(eventName, () => movementKeys.delete(button.dataset.move));
+          }
+        }
 
         for (const button of toolButtons) {
           button.addEventListener("click", () => selectTool(button.dataset.tool));
@@ -1903,7 +2244,7 @@
               : "配置ガイドを非表示にしました。",
           );
         });
-        document.getElementById("camera-button").addEventListener("click", rotateCamera);
+        document.getElementById("camera-button").addEventListener("click", toggleCameraMode);
         for (const button of speedButtons) {
           button.addEventListener("click", () => {
             gameSpeed = Number(button.dataset.speed);
@@ -1921,7 +2262,14 @@
           gearsSold = 0;
           paused = false;
           gameSpeed = 1;
+          if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+          cameraMode = "firstPerson";
           cameraYaw = 0;
+          playerX = (COLS - 1) / 2;
+          playerZ = ROWS - 1.1;
+          playerYaw = 0;
+          playerPitch = -0.32;
+          movementKeys.clear();
           updateCamera();
           selectedTool = "miner";
           buildDirection = 0;
@@ -1935,12 +2283,21 @@
           if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(event.target.tagName)) {
             return;
           }
+          const key = event.key.toLowerCase();
+          if (
+            cameraMode === "firstPerson" &&
+            ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)
+          ) {
+            movementKeys.add(key);
+            event.preventDefault();
+            return;
+          }
           const keys = { "1": "miner", "2": "belt", "3": "smelter", "4": "assembler", "5": "erase", x: "erase" };
-          if (keys[event.key.toLowerCase()]) {
-            selectTool(keys[event.key.toLowerCase()]);
-          } else if (event.key.toLowerCase() === "c") {
+          if (keys[key]) {
+            selectTool(keys[key]);
+          } else if (key === "c") {
             rotateCamera();
-          } else if (event.key.toLowerCase() === "r") {
+          } else if (key === "r") {
             buildDirection = (buildDirection + 1) % directions.length;
             updateHud();
             setStatus(`新しい設備の向き：${["東", "南", "西", "北"][buildDirection]}`);
@@ -1951,10 +2308,13 @@
             setStatus(paused ? "一時停止中です。" : "工場を再開しました。");
           }
         });
+        window.addEventListener("keyup", (event) => movementKeys.delete(event.key.toLowerCase()));
+        window.addEventListener("blur", () => movementKeys.clear());
 
         function frame(now) {
           const delta = Math.min((now - lastFrame) / 1000, 0.1);
           lastFrame = now;
+          movePlayer(delta);
           if (!paused) {
             const scaledDelta = delta * gameSpeed;
             animationTime += scaledDelta;
