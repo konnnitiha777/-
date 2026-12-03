@@ -1,38 +1,36 @@
 # Foundry Fields
 
-A small factory-building game that runs directly in a web browser. Build an
-automated production line, turn ore into gears, and ship ten gears to complete
-your first shift.
+ブラウザーですぐ遊べる、工場づくりゲームです。鉱石を採掘してギアを生産し、
+10個出荷して最初のミッションを達成しましょう。
 
-## Play in a browser
+## ブラウザーで遊ぶ
 
-Open `index.html` in a modern browser. No installation, account, or network
-connection is required. Progress is saved in the browser.
+`index.html` をモダンブラウザーで開くだけです。インストールやネット接続は不要で、
+ゲームの進行状況はブラウザーに自動保存されます。
 
-### Getting started
+### はじめかた
 
-1. Select the extractor and place it on the iron deposit at column 2, row 5.
-2. Connect its output east with three conveyors, then place a smelter.
-3. Add four conveyors, an assembler, and five more conveyors to the bright
-   right-hand edge to ship your gears.
-4. Machines and conveyors face east by default. Use **R** or the rotate button
-   to change direction. Right-click a tile to turn a placed structure.
-5. Press **Space** to pause. Dismantling a structure refunds half its cost.
+1. 「採掘機」を選び、鉄鉱脈（左側のマップ、2列目・5行目）に設置します。
+2. 東向きにコンベアを3個つなぎ、その先に「精錬炉」を置きます。
+3. コンベアを4個つなぎ、「組立機」を設置します。
+4. さらにコンベアを5個つなぎ、右端まで製品を運びます。
+5. ゲーム速度は **1× / 2× / 4×** から選べます。**Space** または一時停止ボタンで停止できます。
+   **R** または右クリックで設備を回転し、撤去時は建設費の半額が返金されます。
 
-Keyboard shortcuts: **1** extractor, **2** conveyor, **3** smelter,
-**4** assembler, **5** dismantle, **R** rotate, **Space** pause.
+ショートカット：**1** 採掘機、**2** コンベア、**3** 精錬炉、**4** 組立機、
+**5** 撤去、**R** 回転、**Space** 一時停止。
 
-## Project layout
+## ファイル構成
 
-- `index.html` - standalone browser game
-- `src/` - Solidity contracts
-- `test/` - Solidity tests
-- `script/` - deployment scripts
-- `lib/` - external dependencies
+- `index.html` - ブラウザーゲーム本体（単体で動作）
+- `src/` - Solidity コントラクト
+- `test/` - Solidity テスト
+- `script/` - デプロイスクリプト
+- `lib/` - 外部ライブラリー
 
-## Solidity development
+## Solidity の開発
 
-The Foundry scaffold is retained alongside the browser game:
+ブラウザーゲームと並行して Foundry の開発環境も利用できます。
 
 ```shell
 forge build

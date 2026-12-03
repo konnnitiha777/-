@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,7 +31,7 @@
           radial-gradient(ellipse at 48% -15%, #27352d 0, transparent 48%),
           var(--bg);
         color: var(--text);
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic", Meiryo, sans-serif;
       }
 
       button {
@@ -318,9 +318,58 @@
         min-height: 47px;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
         gap: 8px;
         padding: 10px 13px;
         border-bottom: 1px solid #2c3933;
+      }
+
+      .game-controls {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .control-button,
+      .speed-button {
+        min-height: 29px;
+        padding: 5px 9px;
+        border: 1px solid #3a4941;
+        border-radius: 7px;
+        background: #1b2521;
+        color: #bdc9c0;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .control-button:hover,
+      .speed-button:hover {
+        border-color: #70864f;
+        color: var(--green);
+      }
+
+      .speed-group {
+        display: flex;
+        gap: 3px;
+        padding: 3px;
+        border: 1px solid #2f3d36;
+        border-radius: 9px;
+        background: #111815;
+      }
+
+      .speed-button {
+        min-width: 35px;
+        min-height: 23px;
+        padding: 3px 6px;
+        border-color: transparent;
+        background: transparent;
+      }
+
+      .speed-button.active {
+        border-color: #647d4e;
+        background: #32432d;
+        color: var(--green);
       }
 
       .sector {
@@ -619,139 +668,147 @@
           <p>Frontier factory program</p>
         </div>
       </div>
-      <div class="stats" aria-label="Factory resources">
+      <div class="stats" aria-label="工場の資源">
         <div class="stat">
           <span class="stat-icon" aria-hidden="true">$</span>
-          <span><span class="stat-label">Credits</span><strong class="stat-value" id="credits">260</strong></span>
+          <span><span class="stat-label">資金</span><strong class="stat-value" id="credits">260</strong></span>
         </div>
         <div class="stat">
           <span class="stat-icon" aria-hidden="true">◈</span>
-          <span><span class="stat-label">Ore mined</span><strong class="stat-value" id="ore-mined">0</strong></span>
+          <span><span class="stat-label">採掘数</span><strong class="stat-value" id="ore-mined">0</strong></span>
         </div>
         <div class="stat">
           <span class="stat-icon" aria-hidden="true">▰</span>
-          <span><span class="stat-label">Plates made</span><strong class="stat-value" id="plates-made">0</strong></span>
+          <span><span class="stat-label">プレート</span><strong class="stat-value" id="plates-made">0</strong></span>
         </div>
         <div class="stat">
           <span class="stat-icon" aria-hidden="true">⚙</span>
-          <span><span class="stat-label">Gears sold</span><strong class="stat-value" id="gears-sold">0</strong></span>
+          <span><span class="stat-label">出荷ギア</span><strong class="stat-value" id="gears-sold">0</strong></span>
         </div>
       </div>
-      <button class="reset-button" id="reset-button" type="button">↻ New shift</button>
+      <button class="reset-button" id="reset-button" type="button">↻ 新しい工場</button>
     </header>
 
     <main>
       <section class="intro">
         <div>
-          <p class="eyebrow">Sector 01 · Verdant Basin</p>
-          <h2>Make the ground work for you.</h2>
+          <p class="eyebrow">セクター 01 · 緑の盆地</p>
+          <h2>地面から、工場をつくろう。</h2>
         </div>
         <p class="intro-copy">
-          Turn raw ore into gears, lay out a production line, and ship your first ten gears.
-          Your factory runs on its own once the machines are connected.
+          鉱石を掘り、溶かし、ギアにして出荷しよう。機械をコンベアでつなげば、
+          あとは工場が自動で生産を続けます。
         </p>
       </section>
 
-      <section class="game-layout" aria-label="Factory game">
+      <section class="game-layout" aria-label="工場ゲーム">
         <aside class="panel tools-panel">
           <div class="panel-heading">
-            <h3>Build menu</h3>
-            <p>Select a tool, then click a tile on the field.</p>
+            <h3>建設メニュー</h3>
+            <p>設備を選んで、マップをクリック。</p>
           </div>
           <div class="tool-list" id="tool-list">
             <button class="tool-card active" type="button" data-tool="miner" aria-pressed="true">
               <span class="tool-icon" aria-hidden="true">⛏</span>
-              <span><span class="tool-name">Extractor</span><span class="tool-desc">Place on an ore seam</span></span>
+              <span><span class="tool-name">採掘機</span><span class="tool-desc">鉱脈の上に設置</span></span>
               <span class="tool-cost">$42</span>
             </button>
             <button class="tool-card" type="button" data-tool="belt" aria-pressed="false">
               <span class="tool-icon" aria-hidden="true">→</span>
-              <span><span class="tool-name">Conveyor</span><span class="tool-desc">Move items along</span></span>
+              <span><span class="tool-name">コンベア</span><span class="tool-desc">素材を運ぶ</span></span>
               <span class="tool-cost">$4</span>
             </button>
             <button class="tool-card" type="button" data-tool="smelter" aria-pressed="false">
               <span class="tool-icon" aria-hidden="true">▤</span>
-              <span><span class="tool-name">Smelter</span><span class="tool-desc">Ore into plates</span></span>
+              <span><span class="tool-name">精錬炉</span><span class="tool-desc">鉱石から板材を作る</span></span>
               <span class="tool-cost">$60</span>
             </button>
             <button class="tool-card" type="button" data-tool="assembler" aria-pressed="false">
               <span class="tool-icon" aria-hidden="true">⚙</span>
-              <span><span class="tool-name">Assembler</span><span class="tool-desc">2 plates into a gear</span></span>
+              <span><span class="tool-name">組立機</span><span class="tool-desc">板材2枚からギアを作る</span></span>
               <span class="tool-cost">$80</span>
             </button>
             <button class="tool-card" type="button" data-tool="erase" aria-pressed="false">
               <span class="tool-icon" aria-hidden="true">×</span>
-              <span><span class="tool-name">Dismantle</span><span class="tool-desc">Remove a structure</span></span>
-              <span class="tool-cost">50% back</span>
+              <span><span class="tool-name">撤去</span><span class="tool-desc">設備を取り除く</span></span>
+              <span class="tool-cost">半額返金</span>
             </button>
           </div>
           <div class="toolbar-footer">
-            <button class="rotate-button" id="rotate-button" type="button">↻ Rotate east →</button>
+            <button class="rotate-button" id="rotate-button" type="button">↻ 向きを変更</button>
             <p class="key-hint">
-              Select: <kbd>1</kbd>–<kbd>5</kbd> &nbsp; Rotate: <kbd>R</kbd><br>
-              Pause: <kbd>Space</kbd> &nbsp; Dismantle: <kbd>X</kbd>
+              選択 <kbd>1</kbd>–<kbd>5</kbd> · 回転 <kbd>R</kbd><br>
+              一時停止 <kbd>Space</kbd> · 撤去 <kbd>X</kbd>
             </p>
           </div>
         </aside>
 
-        <section class="panel board-panel" aria-label="Factory field">
+        <section class="panel board-panel" aria-label="工場マップ">
           <div class="board-toolbar">
-            <span class="sector">FIELD MAP <span aria-hidden="true">/</span> 16 × 10</span>
-            <span class="status" id="status" role="status" aria-live="polite">Place an extractor on the iron seam to begin.</span>
+            <span class="sector">採掘区画 <span aria-hidden="true">/</span> 16 × 10</span>
+            <div class="game-controls">
+              <button class="control-button" id="pause-button" type="button">Ⅱ 一時停止</button>
+              <div class="speed-group" role="group" aria-label="ゲーム速度">
+                <button class="speed-button active" type="button" data-speed="1" aria-pressed="true">1×</button>
+                <button class="speed-button" type="button" data-speed="2" aria-pressed="false">2×</button>
+                <button class="speed-button" type="button" data-speed="4" aria-pressed="false">4×</button>
+              </div>
+            </div>
+            <span class="status" id="status" role="status" aria-live="polite">鉄鉱脈に採掘機を置いて始めよう。</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="factory" width="960" height="600" aria-label="Factory building grid"></canvas>
-            <div class="pause-overlay" id="pause-overlay">PAUSED</div>
+            <canvas id="factory" width="960" height="600" aria-label="工場を建設するマップ"></canvas>
+            <div class="pause-overlay" id="pause-overlay">一時停止中</div>
           </div>
           <div class="board-legend">
-            <span class="legend-item"><span class="legend-dot"></span>Iron seam</span>
-            <span class="legend-item"><span class="legend-dot copper"></span>Copper seam</span>
-            <span class="legend-item"><span class="legend-dot exit"></span>Ship from the east edge</span>
+            <span class="legend-item"><span class="legend-dot"></span>鉄鉱脈</span>
+            <span class="legend-item"><span class="legend-dot copper"></span>銅鉱脈</span>
+            <span class="legend-item"><span class="legend-dot exit"></span>右端から出荷</span>
           </div>
         </section>
 
         <aside class="panel info-panel">
           <div class="panel-heading">
-            <h3>Shift objective</h3>
-            <p>Build a line and send products out to market.</p>
+            <h3>ミッション</h3>
+            <p>生産ラインを作り、製品を市場へ出荷しよう。</p>
           </div>
           <div class="side-content">
             <section>
-              <p class="recipe-label">First shipment</p>
-              <div class="goal-number"><strong id="goal-count">0</strong><span>/ 10 gears</span></div>
-              <div class="progress-track" aria-label="Gear shipment progress">
+              <p class="recipe-label">最初の出荷目標</p>
+              <div class="goal-number"><strong id="goal-count">0</strong><span>/ 10 ギア</span></div>
+              <div class="progress-track" aria-label="ギアの出荷進捗">
                 <div class="progress-fill" id="goal-progress"></div>
               </div>
-              <div class="goal-caption" id="goal-caption">Ship ten gears to complete your first shift.</div>
+              <div class="goal-caption" id="goal-caption">ギアを10個出荷して、最初のミッションを達成しよう。</div>
             </section>
             <div class="divider"></div>
             <section>
-              <p class="recipe-label">Production recipe</p>
+              <p class="recipe-label">生産レシピ</p>
               <div class="recipe">
-                <div class="recipe-row"><span>Ore seam</span><span>Extractor</span></div>
-                <div class="recipe-row"><span>1 raw ore</span><span>1 plate</span></div>
-                <div class="recipe-row"><span>2 iron plates</span><span>1 gear</span></div>
-                <div class="recipe-row"><span>Ship a gear</span><span>+$20</span></div>
+                <div class="recipe-row"><span>鉱脈</span><span>採掘機</span></div>
+                <div class="recipe-row"><span>鉱石 1 個</span><span>板材 1 枚</span></div>
+                <div class="recipe-row"><span>板材 2 枚</span><span>ギア 1 個</span></div>
+                <div class="recipe-row"><span>ギアを出荷</span><span>+$20</span></div>
               </div>
             </section>
             <div class="divider"></div>
             <section>
-              <p class="recipe-label">Quick controls</p>
+              <p class="recipe-label">操作方法</p>
               <div class="controls">
-                <div><span>Build</span><span>Choose tool + click</span></div>
-                <div><span>Conveyor</span><span>Face it east →</span></div>
-                <div><span>Rotate</span><span>R or rotate button</span></div>
-                <div><span>Remove</span><span>50% cost refund</span></div>
+                <div><span>建設</span><span>設備を選んでクリック</span></div>
+                <div><span>速度</span><span>1× / 2× / 4×</span></div>
+                <div><span>回転</span><span>R または右クリック</span></div>
+                <div><span>撤去</span><span>建設費の半額を返金</span></div>
               </div>
             </section>
             <div class="objective-note">
-              <strong>Starter route:</strong> extractor → 3 belts → smelter → 4 belts →
-              assembler → 5 belts to the bright east edge.
+              <strong>おすすめの配置：</strong>採掘機 → コンベア3個 → 精錬炉 → コンベア4個 →
+              組立機 → コンベア5個でマップ右端へ。
             </div>
           </div>
         </aside>
       </section>
-      <p class="bottom-note">Your shift saves automatically in this browser. No account or network connection required.</p>
+      <p class="bottom-note">進行状況はこのブラウザーに自動保存されます。アカウント・ネット接続は不要です。</p>
     </main>
 
     <script>
@@ -767,6 +824,18 @@
         const GEAR_GOAL = 10;
         const ITEM_STEP_SECONDS = 0.48;
         const costs = { miner: 42, belt: 4, smelter: 60, assembler: 80 };
+        const buildingNames = {
+          miner: "採掘機",
+          belt: "コンベア",
+          smelter: "精錬炉",
+          assembler: "組立機",
+        };
+        const buildingMarks = {
+          miner: "掘",
+          belt: "運",
+          smelter: "精",
+          assembler: "組",
+        };
         const directions = [
           { x: 1, y: 0, arrow: "→", name: "east" },
           { x: 0, y: 1, arrow: "↓", name: "south" },
@@ -787,10 +856,12 @@
         const ctx = canvas.getContext("2d");
         const statusEl = document.getElementById("status");
         const toolButtons = [...document.querySelectorAll(".tool-card")];
+        const speedButtons = [...document.querySelectorAll(".speed-button")];
         const buildings = Array(COLS * ROWS).fill(null);
         let items = [];
         let selectedTool = "miner";
         let buildDirection = 0;
+        let gameSpeed = 1;
         let credits = 260;
         let oreMined = 0;
         let platesMade = 0;
@@ -802,6 +873,7 @@
         let lastFrame = performance.now();
         let statusTimer = 0;
         let saveWarningShown = false;
+        let animationTime = 0;
 
         function keyFor(x, y) {
           return `${x},${y}`;
@@ -832,7 +904,7 @@
           if (statusTimer > 0) {
             statusTimer -= delta * 1000;
             if (statusTimer <= 0) {
-              statusEl.textContent = paused ? "Shift paused." : "Factory running.";
+              statusEl.textContent = paused ? "一時停止中です。" : "工場は稼働中です。";
             }
           }
         }
@@ -883,7 +955,7 @@
                 progress: Math.max(0, Math.min(0.99, Number(item.progress) || 0)),
               }));
           } catch (error) {
-            setStatus("Could not load the saved shift. Starting a new field.", 5000);
+            setStatus("セーブデータを読み込めませんでした。新しい工場を開始します。", 5000);
             try {
               localStorage.removeItem(SAVE_KEY);
             } catch {
@@ -916,7 +988,7 @@
             );
           } catch {
             if (!saveWarningShown) {
-              setStatus("Autosave is unavailable in this browser; the factory still runs.", 5000);
+              setStatus("自動保存は利用できませんが、ゲームはそのまま遊べます。", 5000);
               saveWarningShown = true;
             }
           }
@@ -932,11 +1004,18 @@
             `${Math.min(100, (gearsSold / GEAR_GOAL) * 100)}%`;
           document.getElementById("goal-caption").textContent =
             gearsSold >= GEAR_GOAL
-              ? "Shift complete! Keep the line running and grow your factory."
-              : "Ship ten gears to complete your first shift.";
+                ? "ミッション達成！工場をさらに拡張して生産を続けよう。"
+                : "ギアを10個出荷して最初のミッションを達成しよう。";
           document.getElementById("pause-overlay").classList.toggle("visible", paused);
+          document.getElementById("pause-button").textContent =
+              paused ? "▶ 再開" : "Ⅱ 一時停止";
           document.getElementById("rotate-button").textContent =
-            `↻ Rotate ${directions[buildDirection].name} ${directions[buildDirection].arrow}`;
+              `↻ 向きを変更：${["東", "南", "西", "北"][buildDirection]} ${directions[buildDirection].arrow}`;
+          for (const button of speedButtons) {
+              const active = Number(button.dataset.speed) === gameSpeed;
+              button.classList.toggle("active", active);
+              button.setAttribute("aria-pressed", String(active));
+          }
         }
 
         function selectTool(tool) {
@@ -947,11 +1026,11 @@
             button.setAttribute("aria-pressed", String(active));
           }
           const names = {
-            miner: "Extractor selected — place it on an ore seam.",
-            belt: "Conveyor selected — click a belt to turn it.",
-            smelter: "Smelter selected — feed it ore with conveyors.",
-            assembler: "Assembler selected — feed it plates with conveyors.",
-            erase: "Dismantle selected — click a structure to remove it.",
+            miner: "採掘機を選択中 — 鉱脈の上に設置してください。",
+            belt: "コンベアを選択中 — 既存のコンベアをクリックすると回転します。",
+            smelter: "精錬炉を選択中 — コンベアで鉱石を運び込もう。",
+            assembler: "組立機を選択中 — コンベアで板材を運び込もう。",
+            erase: "撤去を選択中 — 設備をクリックしてください。",
           };
           setStatus(names[tool]);
         }
@@ -961,13 +1040,13 @@
           const existing = buildingAt(x, y);
           if (selectedTool === "erase") {
             if (!existing) {
-              setStatus("There is no structure on that tile.");
+              setStatus("このマスには設備がありません。");
               return;
             }
             buildings[indexFor(x, y)] = null;
             items = items.filter((item) => item.x !== x || item.y !== y);
             credits += Math.floor((costs[existing.type] || 0) / 2);
-            setStatus(`Dismantled ${existing.type}. Half the cost was refunded.`);
+            setStatus(`${buildingNames[existing.type]}を撤去しました。建設費の半額が返金されました。`);
             updateHud();
             saveGame();
             return;
@@ -975,24 +1054,24 @@
 
           if (selectedTool === "belt" && existing?.type === "belt") {
             existing.dir = (existing.dir + 1) % directions.length;
-            setStatus(`Conveyor turned ${directions[existing.dir].name}.`);
+            setStatus(`コンベアを${["東", "南", "西", "北"][existing.dir]}向きにしました。`);
             saveGame();
             return;
           }
           if (existing) {
-            setStatus("That tile is already occupied.");
+            setStatus("このマスにはすでに設備があります。");
             return;
           }
           if (selectedTool === "miner" && !deposit) {
-            setStatus("Extractors must be placed directly on an ore seam.");
+            setStatus("採掘機は鉱脈の上に設置してください。");
             return;
           }
           if (selectedTool !== "miner" && deposit) {
-            setStatus("That ore seam needs an extractor. Place a conveyor beside it.");
+            setStatus("鉱脈には採掘機を設置してください。コンベアは隣のマスへ。");
             return;
           }
           if (credits < costs[selectedTool]) {
-            setStatus("Not enough credits. Ship products to earn more.");
+            setStatus("資金が足りません。製品を出荷して資金を増やそう。");
             return;
           }
 
@@ -1005,7 +1084,7 @@
             inputOre: 0,
             inputPlates: 0,
           };
-          setStatus(`${selectedTool[0].toUpperCase()}${selectedTool.slice(1)} placed.`);
+          setStatus(`${buildingNames[selectedTool]}を設置しました。`);
           updateHud();
           saveGame();
         }
@@ -1014,12 +1093,12 @@
           const building = buildingAt(x, y);
           if (!building) {
             buildDirection = (buildDirection + 1) % directions.length;
-            setStatus(`New structures face ${directions[buildDirection].name}.`);
+            setStatus(`新しい設備の向き：${["東", "南", "西", "北"][buildDirection]}`);
             updateHud();
             return;
           }
           building.dir = (building.dir + 1) % directions.length;
-          setStatus(`${building.type[0].toUpperCase()}${building.type.slice(1)} turned ${directions[building.dir].name}.`);
+          setStatus(`${buildingNames[building.type]}を${["東", "南", "西", "北"][building.dir]}向きにしました。`);
           saveGame();
         }
 
@@ -1070,17 +1149,18 @@
 
         function sellItem(kind) {
           const prices = { iron: 2, copper: 2, plate: 6, gear: 20 };
+          const itemNames = { iron: "鉄鉱石", copper: "銅鉱石", plate: "板材", gear: "ギア" };
           credits += prices[kind] || 0;
           if (kind === "gear") {
             gearsSold += 1;
             setStatus(
               gearsSold >= GEAR_GOAL
-                ? "First shift complete! Your gear line is shipping."
-                : `Gear shipped! +$20 · ${gearsSold}/${GEAR_GOAL} for the first shift.`,
+                ? "ミッション達成！ギアの生産ラインが稼働しています。"
+                : `ギアを出荷！ +$20 · ミッション進捗 ${gearsSold}/${GEAR_GOAL}`,
               1800,
             );
           } else {
-            setStatus(`${kind[0].toUpperCase()}${kind.slice(1)} shipped · +$${prices[kind] || 0}.`, 1500);
+            setStatus(`${itemNames[kind]}を出荷 · +$${prices[kind] || 0}`, 1500);
           }
           updateHud();
         }
@@ -1219,7 +1299,7 @@
           ctx.font = "700 8px system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(kind === "iron" ? "FE" : "CU", centerX, centerY + 1);
+          ctx.fillText(kind === "iron" ? "鉄" : "銅", centerX, centerY + 1);
         }
 
         function drawDirection(x, y, direction, color = "#d5e0d7") {
@@ -1296,7 +1376,7 @@
             ctx.closePath();
             ctx.fill();
             ctx.fillStyle = "#d6a960";
-            ctx.fillRect(left + 27, top + 16, 5, 23);
+            ctx.fillRect(left + 27, top + 16 + Math.sin(animationTime * 5) * 2, 5, 23);
             ctx.fillStyle = "#e9c987";
             ctx.fillRect(left + 22, top + 24, 14, 4);
           } else if (building.type === "smelter") {
@@ -1307,12 +1387,14 @@
             ctx.lineWidth = 1.5;
             ctx.stroke();
             ctx.fillStyle = "#f3a45b";
+            ctx.globalAlpha = 0.72 + Math.sin(animationTime * 7) * 0.2;
             ctx.beginPath();
             ctx.moveTo(left + 24, top + 40);
-            ctx.quadraticCurveTo(left + 20, top + 30, left + 30, top + 25);
+            ctx.quadraticCurveTo(left + 20, top + 30, left + 30, top + 25 + Math.sin(animationTime * 6) * 2);
             ctx.quadraticCurveTo(left + 39, top + 33, left + 35, top + 40);
             ctx.closePath();
             ctx.fill();
+            ctx.globalAlpha = 1;
           } else {
             ctx.strokeStyle = "#8fc6bd";
             ctx.lineWidth = 3;
@@ -1326,7 +1408,7 @@
             for (let angle = 0; angle < 6; angle += 1) {
               ctx.save();
               ctx.translate(left + 30, top + 29);
-              ctx.rotate((angle * Math.PI) / 3);
+              ctx.rotate((angle * Math.PI) / 3 + animationTime * 1.5);
               ctx.fillRect(-2, -15, 4, 5);
               ctx.restore();
             }
@@ -1335,12 +1417,12 @@
           drawDirection(x, y, building.dir, "#e0e9df");
           const label =
             building.type === "miner"
-              ? "DRILL"
+              ? `掘 ${building.buffer}`
               : building.type === "smelter"
-                ? `ORE ${building.inputOre}`
-                : `PLT ${building.inputPlates}`;
+                ? `鉱石 ${building.inputOre}`
+                : `板材 ${building.inputPlates}`;
           ctx.fillStyle = "#d1dbd2";
-          ctx.font = "700 7px system-ui, sans-serif";
+          ctx.font = "700 8px system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "alphabetic";
           ctx.fillText(label, left + TILE / 2, top + 54);
@@ -1357,8 +1439,9 @@
         }
 
         function drawItem(item) {
-          const centerX = (item.x + 0.5) * TILE;
-          const centerY = (item.y + 0.5) * TILE;
+          const direction = directions[buildingAt(item.x, item.y)?.dir ?? 0];
+          const centerX = (item.x + 0.5 + direction.x * item.progress) * TILE;
+          const centerY = (item.y + 0.5 + direction.y * item.progress) * TILE;
           const colors = {
             iron: "#f0a45b",
             copper: "#75d0d5",
@@ -1381,6 +1464,53 @@
           } else {
             roundedRect(centerX - 7, centerY - 5, 14, 10, 3);
             ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function canPlaceAt(x, y) {
+          const existing = buildingAt(x, y);
+          const deposit = depositAt(x, y);
+          if (selectedTool === "erase") return Boolean(existing);
+          if (selectedTool === "belt" && existing?.type === "belt") return true;
+          if (existing || credits < costs[selectedTool]) return false;
+          return selectedTool === "miner" ? Boolean(deposit) : !deposit;
+        }
+
+        function drawPreview() {
+          if (!hoverCell) return;
+          const { x, y } = hoverCell;
+          const left = x * TILE;
+          const top = y * TILE;
+          const valid = canPlaceAt(x, y);
+          const color = selectedTool === "erase" ? "#ff8e78" : valid ? "#b7ef72" : "#f08c72";
+
+          ctx.save();
+          ctx.globalAlpha = selectedTool === "erase" ? 0.5 : 0.58;
+          ctx.fillStyle = valid ? "rgb(183 239 114 / 16%)" : "rgb(240 140 114 / 15%)";
+          roundedRect(left + 6, top + 6, TILE - 12, TILE - 12, 9);
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (selectedTool === "erase") {
+            ctx.fillStyle = color;
+            ctx.font = "700 24px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("×", left + TILE / 2, top + TILE / 2);
+          } else if (selectedTool === "belt" && buildingAt(x, y)?.type === "belt") {
+            drawDirection(x, y, (buildingAt(x, y).dir + 1) % directions.length, color);
+          } else {
+            drawDirection(x, y, buildDirection, color);
+            ctx.fillStyle = color;
+            ctx.font = "700 10px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "alphabetic";
+            ctx.fillText(buildingMarks[selectedTool], left + TILE / 2, top + 49);
           }
           ctx.restore();
         }
@@ -1429,6 +1559,7 @@
             ctx.lineWidth = 2;
             ctx.strokeRect(left + 2, top + 2, TILE - 4, TILE - 4);
           }
+          drawPreview();
         }
 
         function cellFromPointer(event) {
@@ -1458,10 +1589,22 @@
         document.getElementById("rotate-button").addEventListener("click", () => {
           buildDirection = (buildDirection + 1) % directions.length;
           updateHud();
-          setStatus(`New structures face ${directions[buildDirection].name}.`);
+          setStatus(`新しい設備の向き：${["東", "南", "西", "北"][buildDirection]}`);
         });
+        document.getElementById("pause-button").addEventListener("click", () => {
+          paused = !paused;
+          updateHud();
+          setStatus(paused ? "一時停止中です。" : "工場を再開しました。");
+        });
+        for (const button of speedButtons) {
+          button.addEventListener("click", () => {
+            gameSpeed = Number(button.dataset.speed);
+            updateHud();
+            setStatus(`ゲーム速度を ${gameSpeed}× に変更しました。`);
+          });
+        }
         document.getElementById("reset-button").addEventListener("click", () => {
-          if (!window.confirm("Start a new shift? This clears your saved factory.")) return;
+          if (!window.confirm("新しい工場を始めますか？現在の工場データは消去されます。")) return;
           buildings.fill(null);
           items = [];
           credits = 260;
@@ -1469,12 +1612,13 @@
           platesMade = 0;
           gearsSold = 0;
           paused = false;
+          gameSpeed = 1;
           selectedTool = "miner";
           buildDirection = 0;
           selectTool("miner");
           updateHud();
           saveGame();
-          setStatus("New shift started. Place an extractor on the iron seam.");
+          setStatus("新しい工場を開始しました。鉄鉱脈に採掘機を設置しよう。");
         });
 
         window.addEventListener("keydown", (event) => {
@@ -1487,12 +1631,12 @@
           } else if (event.key.toLowerCase() === "r") {
             buildDirection = (buildDirection + 1) % directions.length;
             updateHud();
-            setStatus(`New structures face ${directions[buildDirection].name}.`);
+            setStatus(`新しい設備の向き：${["東", "南", "西", "北"][buildDirection]}`);
           } else if (event.code === "Space") {
             event.preventDefault();
             paused = !paused;
             updateHud();
-            setStatus(paused ? "Shift paused." : "Factory running.");
+            setStatus(paused ? "一時停止中です。" : "工場を再開しました。");
           }
         });
 
@@ -1500,7 +1644,9 @@
           const delta = Math.min((now - lastFrame) / 1000, 0.1);
           lastFrame = now;
           if (!paused) {
-            simulate(delta);
+            const scaledDelta = delta * gameSpeed;
+            animationTime += scaledDelta;
+            simulate(scaledDelta);
             updateStatus(delta);
             saveAccumulator += delta;
             if (saveAccumulator >= 5) {
