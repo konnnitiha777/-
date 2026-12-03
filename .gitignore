@@ -1,0 +1,10 @@
+# Foundry build artifacts
+/out/
+/cache/
+
+# Local environment
+.env
+
+# Editor and OS files
+.DS_Store
+.vscode/

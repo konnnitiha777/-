@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101715">
+    <title>Foundry Fields — Factory Builder</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101715;
+        --panel: #18211e;
+        --panel-raised: #202b27;
+        --line: #33423b;
+        --text: #e6eee8;
+        --muted: #91a198;
+        --green: #b7ef72;
+        --orange: #f2a65a;
+        --blue: #70c9d4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 340px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 48% -15%, #27352d 0, transparent 48%),
+          var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      .topbar {
+        display: flex;
+        min-height: 82px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 14px 26px;
+        border-bottom: 1px solid #2b3832;
+        background: rgb(16 23 21 / 82%);
+      }
+
+      .brand {
+        display: flex;
+        min-width: 180px;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border: 1px solid #59734b;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #34482e, #202b27);
+        color: var(--green);
+        font-size: 21px;
+        font-weight: 900;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 17px;
+        letter-spacing: 0.06em;
+      }
+
+      .brand p {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .stats {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 9px;
+      }
+
+      .stat {
+        display: flex;
+        min-width: 100px;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 12px;
+        border: 1px solid #2e3b35;
+        border-radius: 10px;
+        background: #18211e;
+      }
+
+      .stat-icon {
+        color: var(--green);
+        font-size: 16px;
+      }
+
+      .stat-label {
+        display: block;
+        color: var(--muted);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .stat-value {
+        display: block;
+        margin-top: 2px;
+        font-size: 15px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .reset-button {
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .reset-button:hover {
+        border-color: #9b6254;
+        color: #ffb29c;
+      }
+
+      main {
+        width: min(1510px, 100%);
+        margin: 0 auto;
+        padding: 24px 24px 36px;
+      }
+
+      .intro {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        margin: 0 2px 18px;
+      }
+
+      .eyebrow {
+        margin: 0 0 6px;
+        color: var(--green);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .intro h2 {
+        margin: 0;
+        font-size: clamp(20px, 3vw, 27px);
+        letter-spacing: -0.035em;
+      }
+
+      .intro-copy {
+        max-width: 460px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .game-layout {
+        display: grid;
+        grid-template-columns: 208px minmax(0, 1fr) 216px;
+        align-items: start;
+        gap: 14px;
+      }
+
+      .panel {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: linear-gradient(160deg, #1a2420, #151d1a);
+        box-shadow: 0 12px 28px rgb(0 0 0 / 13%);
+      }
+
+      .panel-heading {
+        padding: 15px 15px 12px;
+        border-bottom: 1px solid #2c3933;
+      }
+
+      .panel-heading h3 {
+        margin: 0;
+        font-size: 12px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+
+      .panel-heading p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      .tool-list {
+        display: grid;
+        gap: 7px;
+        padding: 11px;
+      }
+
+      .tool-card {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        min-height: 54px;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 8px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: #202a26;
+        cursor: pointer;
+        text-align: left;
+        transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+      }
+
+      .tool-card:hover {
+        transform: translateY(-1px);
+        border-color: #506347;
+      }
+
+      .tool-card.active {
+        border-color: #799c58;
+        background: #2b3928;
+        box-shadow: inset 3px 0 var(--green);
+      }
+
+      .tool-icon {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        place-items: center;
+        border: 1px solid #3c4b43;
+        border-radius: 8px;
+        background: #18211e;
+        color: var(--green);
+        font-size: 16px;
+      }
+
+      .tool-name {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .tool-desc {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .tool-cost {
+        color: #d3ddce;
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .toolbar-footer {
+        padding: 0 13px 13px;
+      }
+
+      .rotate-button {
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid #35443c;
+        border-radius: 8px;
+        background: #18211e;
+        color: #c5d2c8;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .rotate-button:hover {
+        border-color: #69834f;
+        color: var(--green);
+      }
+
+      .key-hint {
+        margin: 9px 1px 0;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.6;
+      }
+
+      kbd {
+        padding: 1px 4px;
+        border: 1px solid #46534b;
+        border-radius: 4px;
+        background: #1c2521;
+        color: #dae5dc;
+        font: inherit;
+      }
+
+      .board-panel {
+        min-width: 0;
+      }
+
+      .board-toolbar {
+        display: flex;
+        min-height: 47px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 13px;
+        border-bottom: 1px solid #2c3933;
+      }
+
+      .sector {
+        color: #cbd6ce;
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.1em;
+      }
+
+      .status {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 10px;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .canvas-wrap {
+        position: relative;
+        overflow: hidden;
+        background: #202820;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: crosshair;
+        touch-action: manipulation;
+      }
+
+      .board-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 13px;
+        padding: 10px 13px;
+        border-top: 1px solid #2c3933;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--orange);
+      }
+
+      .legend-dot.copper {
+        background: var(--blue);
+      }
+
+      .legend-dot.exit {
+        border-radius: 2px;
+        background: var(--green);
+      }
+
+      .side-content {
+        padding: 14px;
+      }
+
+      .goal-number {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+
+      .goal-number strong {
+        color: var(--green);
+        font-size: 32px;
+        letter-spacing: -0.06em;
+      }
+
+      .goal-number span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .progress-track {
+        height: 7px;
+        overflow: hidden;
+        margin: 9px 0 8px;
+        border-radius: 8px;
+        background: #0e1412;
+      }
+
+      .progress-fill {
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #7aa94e, var(--green));
+        transition: width 180ms ease;
+      }
+
+      .goal-caption {
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .divider {
+        height: 1px;
+        margin: 14px 0;
+        background: #2c3933;
+      }
+
+      .recipe {
+        display: grid;
+        gap: 9px;
+      }
+
+      .recipe-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #c7d2ca;
+        font-size: 10px;
+      }
+
+      .recipe-row span:last-child {
+        color: var(--muted);
+      }
+
+      .recipe-label {
+        margin: 0 0 9px;
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 750;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .controls {
+        display: grid;
+        gap: 8px;
+        color: #c7d2ca;
+        font-size: 10px;
+        line-height: 1.45;
+      }
+
+      .controls div {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .controls span:last-child {
+        color: var(--muted);
+        text-align: right;
+      }
+
+      .objective-note {
+        margin-top: 14px;
+        padding: 10px;
+        border: 1px solid #3e5037;
+        border-radius: 8px;
+        background: #202c20;
+        color: #cdddba;
+        font-size: 10px;
+        line-height: 1.55;
+      }
+
+      .bottom-note {
+        margin: 13px 2px 0;
+        color: #74837a;
+        font-size: 10px;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      .pause-overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        place-items: center;
+        background: rgb(12 17 15 / 70%);
+        color: var(--text);
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        pointer-events: none;
+      }
+
+      .pause-overlay.visible {
+        display: grid;
+      }
+
+      @media (max-width: 1120px) {
+        .game-layout {
+          grid-template-columns: 190px minmax(0, 1fr);
+        }
+
+        .info-panel {
+          grid-column: 1 / -1;
+        }
+
+        .info-panel .side-content {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 16px;
+        }
+
+        .info-panel .divider {
+          display: none;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .topbar {
+          flex-wrap: wrap;
+          padding: 12px 15px;
+        }
+
+        .brand {
+          flex: 1 1 190px;
+        }
+
+        .stats {
+          order: 3;
+          width: 100%;
+        }
+
+        .stat {
+          flex: 1 1 76px;
+          min-width: 74px;
+          padding: 7px 8px;
+        }
+
+        .reset-button {
+          margin-left: auto;
+        }
+
+        main {
+          padding: 18px 12px 28px;
+        }
+
+        .intro {
+          display: block;
+        }
+
+        .intro-copy {
+          margin-top: 7px;
+        }
+
+        .game-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .tools-panel,
+        .info-panel {
+          grid-column: auto;
+        }
+
+        .tool-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .tool-card {
+          grid-template-columns: 30px minmax(0, 1fr) auto;
+          padding-inline: 6px;
+        }
+
+        .info-panel .side-content {
+          display: block;
+        }
+
+        .info-panel .divider {
+          display: block;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">F</div>
+        <div>
+          <h1>FOUNDRY FIELDS</h1>
+          <p>Frontier factory program</p>
+        </div>
+      </div>
+      <div class="stats" aria-label="Factory resources">
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">$</span>
+          <span><span class="stat-label">Credits</span><strong class="stat-value" id="credits">260</strong></span>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">◈</span>
+          <span><span class="stat-label">Ore mined</span><strong class="stat-value" id="ore-mined">0</strong></span>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">▰</span>
+          <span><span class="stat-label">Plates made</span><strong class="stat-value" id="plates-made">0</strong></span>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">⚙</span>
+          <span><span class="stat-label">Gears sold</span><strong class="stat-value" id="gears-sold">0</strong></span>
+        </div>
+      </div>
+      <button class="reset-button" id="reset-button" type="button">↻ New shift</button>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">Sector 01 · Verdant Basin</p>
+          <h2>Make the ground work for you.</h2>
+        </div>
+        <p class="intro-copy">
+          Turn raw ore into gears, lay out a production line, and ship your first ten gears.
+          Your factory runs on its own once the machines are connected.
+        </p>
+      </section>
+
+      <section class="game-layout" aria-label="Factory game">
+        <aside class="panel tools-panel">
+          <div class="panel-heading">
+            <h3>Build menu</h3>
+            <p>Select a tool, then click a tile on the field.</p>
+          </div>
+          <div class="tool-list" id="tool-list">
+            <button class="tool-card active" type="button" data-tool="miner" aria-pressed="true">
+              <span class="tool-icon" aria-hidden="true">⛏</span>
+              <span><span class="tool-name">Extractor</span><span class="tool-desc">Place on an ore seam</span></span>
+              <span class="tool-cost">$42</span>
+            </button>
+            <button class="tool-card" type="button" data-tool="belt" aria-pressed="false">
+              <span class="tool-icon" aria-hidden="true">→</span>
+              <span><span class="tool-name">Conveyor</span><span class="tool-desc">Move items along</span></span>
+              <span class="tool-cost">$4</span>
+            </button>
+            <button class="tool-card" type="button" data-tool="smelter" aria-pressed="false">
+              <span class="tool-icon" aria-hidden="true">▤</span>
+              <span><span class="tool-name">Smelter</span><span class="tool-desc">Ore into plates</span></span>
+              <span class="tool-cost">$60</span>
+            </button>
+            <button class="tool-card" type="button" data-tool="assembler" aria-pressed="false">
+              <span class="tool-icon" aria-hidden="true">⚙</span>
+              <span><span class="tool-name">Assembler</span><span class="tool-desc">2 plates into a gear</span></span>
+              <span class="tool-cost">$80</span>
+            </button>
+            <button class="tool-card" type="button" data-tool="erase" aria-pressed="false">
+              <span class="tool-icon" aria-hidden="true">×</span>
+              <span><span class="tool-name">Dismantle</span><span class="tool-desc">Remove a structure</span></span>
+              <span class="tool-cost">50% back</span>
+            </button>
+          </div>
+          <div class="toolbar-footer">
+            <button class="rotate-button" id="rotate-button" type="button">↻ Rotate east →</button>
+            <p class="key-hint">
+              Select: <kbd>1</kbd>–<kbd>5</kbd> &nbsp; Rotate: <kbd>R</kbd><br>
+              Pause: <kbd>Space</kbd> &nbsp; Dismantle: <kbd>X</kbd>
+            </p>
+          </div>
+        </aside>
+
+        <section class="panel board-panel" aria-label="Factory field">
+          <div class="board-toolbar">
+            <span class="sector">FIELD MAP <span aria-hidden="true">/</span> 16 × 10</span>
+            <span class="status" id="status" role="status" aria-live="polite">Place an extractor on the iron seam to begin.</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="factory" width="960" height="600" aria-label="Factory building grid"></canvas>
+            <div class="pause-overlay" id="pause-overlay">PAUSED</div>
+          </div>
+          <div class="board-legend">
+            <span class="legend-item"><span class="legend-dot"></span>Iron seam</span>
+            <span class="legend-item"><span class="legend-dot copper"></span>Copper seam</span>
+            <span class="legend-item"><span class="legend-dot exit"></span>Ship from the east edge</span>
+          </div>
+        </section>
+
+        <aside class="panel info-panel">
+          <div class="panel-heading">
+            <h3>Shift objective</h3>
+            <p>Build a line and send products out to market.</p>
+          </div>
+          <div class="side-content">
+            <section>
+              <p class="recipe-label">First shipment</p>
+              <div class="goal-number"><strong id="goal-count">0</strong><span>/ 10 gears</span></div>
+              <div class="progress-track" aria-label="Gear shipment progress">
+                <div class="progress-fill" id="goal-progress"></div>
+              </div>
+              <div class="goal-caption" id="goal-caption">Ship ten gears to complete your first shift.</div>
+            </section>
+            <div class="divider"></div>
+            <section>
+              <p class="recipe-label">Production recipe</p>
+              <div class="recipe">
+                <div class="recipe-row"><span>Ore seam</span><span>Extractor</span></div>
+                <div class="recipe-row"><span>1 raw ore</span><span>1 plate</span></div>
+                <div class="recipe-row"><span>2 iron plates</span><span>1 gear</span></div>
+                <div class="recipe-row"><span>Ship a gear</span><span>+$20</span></div>
+              </div>
+            </section>
+            <div class="divider"></div>
+            <section>
+              <p class="recipe-label">Quick controls</p>
+              <div class="controls">
+                <div><span>Build</span><span>Choose tool + click</span></div>
+                <div><span>Conveyor</span><span>Face it east →</span></div>
+                <div><span>Rotate</span><span>R or rotate button</span></div>
+                <div><span>Remove</span><span>50% cost refund</span></div>
+              </div>
+            </section>
+            <div class="objective-note">
+              <strong>Starter route:</strong> extractor → 3 belts → smelter → 4 belts →
+              assembler → 5 belts to the bright east edge.
+            </div>
+          </div>
+        </aside>
+      </section>
+      <p class="bottom-note">Your shift saves automatically in this browser. No account or network connection required.</p>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const COLS = 16;
+        const ROWS = 10;
+        const TILE = 60;
+        const WIDTH = COLS * TILE;
+        const HEIGHT = ROWS * TILE;
+        const SAVE_KEY = "foundry-fields-save-v1";
+        const GEAR_GOAL = 10;
+        const ITEM_STEP_SECONDS = 0.48;
+        const costs = { miner: 42, belt: 4, smelter: 60, assembler: 80 };
+        const directions = [
+          { x: 1, y: 0, arrow: "→", name: "east" },
+          { x: 0, y: 1, arrow: "↓", name: "south" },
+          { x: -1, y: 0, arrow: "←", name: "west" },
+          { x: 0, y: -1, arrow: "↑", name: "north" },
+        ];
+        const deposits = new Map([
+          ["1,4", "iron"],
+          ["1,7", "copper"],
+          ["4,2", "iron"],
+          ["4,8", "copper"],
+          ["7,1", "iron"],
+          ["7,8", "iron"],
+          ["10,2", "copper"],
+          ["12,7", "iron"],
+        ]);
+        const canvas = document.getElementById("factory");
+        const ctx = canvas.getContext("2d");
+        const statusEl = document.getElementById("status");
+        const toolButtons = [...document.querySelectorAll(".tool-card")];
+        const buildings = Array(COLS * ROWS).fill(null);
+        let items = [];
+        let selectedTool = "miner";
+        let buildDirection = 0;
+        let credits = 260;
+        let oreMined = 0;
+        let platesMade = 0;
+        let gearsSold = 0;
+        let paused = false;
+        let hoverCell = null;
+        let tickAccumulator = 0;
+        let saveAccumulator = 0;
+        let lastFrame = performance.now();
+        let statusTimer = 0;
+        let saveWarningShown = false;
+
+        function keyFor(x, y) {
+          return `${x},${y}`;
+        }
+
+        function indexFor(x, y) {
+          return y * COLS + x;
+        }
+
+        function inside(x, y) {
+          return x >= 0 && x < COLS && y >= 0 && y < ROWS;
+        }
+
+        function buildingAt(x, y) {
+          return inside(x, y) ? buildings[indexFor(x, y)] : null;
+        }
+
+        function depositAt(x, y) {
+          return deposits.get(keyFor(x, y)) || null;
+        }
+
+        function setStatus(message, duration = 2600) {
+          statusEl.textContent = message;
+          statusTimer = duration;
+        }
+
+        function updateStatus(delta) {
+          if (statusTimer > 0) {
+            statusTimer -= delta * 1000;
+            if (statusTimer <= 0) {
+              statusEl.textContent = paused ? "Shift paused." : "Factory running.";
+            }
+          }
+        }
+
+        function loadSave() {
+          try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (
+              data.version !== 1 ||
+              !Number.isFinite(data.credits) ||
+              !Array.isArray(data.buildings) ||
+              !Array.isArray(data.items)
+            ) {
+              throw new Error("Save data has an unexpected format.");
+            }
+
+            credits = Math.max(0, data.credits);
+            oreMined = Math.max(0, Number(data.oreMined) || 0);
+            platesMade = Math.max(0, Number(data.platesMade) || 0);
+            gearsSold = Math.max(0, Number(data.gearsSold) || 0);
+            for (const saved of data.buildings) {
+              if (!saved || !inside(saved.x, saved.y) || !costs[saved.type]) continue;
+              if (saved.type === "miner" && !depositAt(saved.x, saved.y)) continue;
+              if (saved.type !== "miner" && depositAt(saved.x, saved.y)) continue;
+              buildings[indexFor(saved.x, saved.y)] = {
+                type: saved.type,
+                dir: Number.isInteger(saved.dir) ? ((saved.dir % 4) + 4) % 4 : 0,
+                timer: Math.max(0, Number(saved.timer) || 0),
+                buffer: Math.max(0, Math.min(3, Number(saved.buffer) || 0)),
+                inputOre: Math.max(0, Math.min(5, Number(saved.inputOre) || 0)),
+                inputPlates: Math.max(0, Math.min(6, Number(saved.inputPlates) || 0)),
+              };
+            }
+            items = data.items
+              .filter(
+                (item) =>
+                  item &&
+                  inside(item.x, item.y) &&
+                  buildingAt(item.x, item.y)?.type === "belt" &&
+                  ["iron", "copper", "plate", "gear"].includes(item.kind),
+              )
+              .map((item) => ({
+                x: item.x,
+                y: item.y,
+                kind: item.kind,
+                progress: Math.max(0, Math.min(0.99, Number(item.progress) || 0)),
+              }));
+          } catch (error) {
+            setStatus("Could not load the saved shift. Starting a new field.", 5000);
+            try {
+              localStorage.removeItem(SAVE_KEY);
+            } catch {
+              // Storage can be disabled by the browser; play remains available.
+            }
+          }
+        }
+
+        function saveGame() {
+          try {
+            const savedBuildings = [];
+            for (let y = 0; y < ROWS; y += 1) {
+              for (let x = 0; x < COLS; x += 1) {
+                const building = buildingAt(x, y);
+                if (!building) continue;
+                savedBuildings.push({ x, y, ...building });
+              }
+            }
+            localStorage.setItem(
+              SAVE_KEY,
+              JSON.stringify({
+                version: 1,
+                credits,
+                oreMined,
+                platesMade,
+                gearsSold,
+                buildings: savedBuildings,
+                items,
+              }),
+            );
+          } catch {
+            if (!saveWarningShown) {
+              setStatus("Autosave is unavailable in this browser; the factory still runs.", 5000);
+              saveWarningShown = true;
+            }
+          }
+        }
+
+        function updateHud() {
+          document.getElementById("credits").textContent = Math.floor(credits).toLocaleString();
+          document.getElementById("ore-mined").textContent = oreMined.toLocaleString();
+          document.getElementById("plates-made").textContent = platesMade.toLocaleString();
+          document.getElementById("gears-sold").textContent = gearsSold.toLocaleString();
+          document.getElementById("goal-count").textContent = Math.min(gearsSold, GEAR_GOAL);
+          document.getElementById("goal-progress").style.width =
+            `${Math.min(100, (gearsSold / GEAR_GOAL) * 100)}%`;
+          document.getElementById("goal-caption").textContent =
+            gearsSold >= GEAR_GOAL
+              ? "Shift complete! Keep the line running and grow your factory."
+              : "Ship ten gears to complete your first shift.";
+          document.getElementById("pause-overlay").classList.toggle("visible", paused);
+          document.getElementById("rotate-button").textContent =
+            `↻ Rotate ${directions[buildDirection].name} ${directions[buildDirection].arrow}`;
+        }
+
+        function selectTool(tool) {
+          selectedTool = tool;
+          for (const button of toolButtons) {
+            const active = button.dataset.tool === tool;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", String(active));
+          }
+          const names = {
+            miner: "Extractor selected — place it on an ore seam.",
+            belt: "Conveyor selected — click a belt to turn it.",
+            smelter: "Smelter selected — feed it ore with conveyors.",
+            assembler: "Assembler selected — feed it plates with conveyors.",
+            erase: "Dismantle selected — click a structure to remove it.",
+          };
+          setStatus(names[tool]);
+        }
+
+        function placeBuilding(x, y) {
+          const deposit = depositAt(x, y);
+          const existing = buildingAt(x, y);
+          if (selectedTool === "erase") {
+            if (!existing) {
+              setStatus("There is no structure on that tile.");
+              return;
+            }
+            buildings[indexFor(x, y)] = null;
+            items = items.filter((item) => item.x !== x || item.y !== y);
+            credits += Math.floor((costs[existing.type] || 0) / 2);
+            setStatus(`Dismantled ${existing.type}. Half the cost was refunded.`);
+            updateHud();
+            saveGame();
+            return;
+          }
+
+          if (selectedTool === "belt" && existing?.type === "belt") {
+            existing.dir = (existing.dir + 1) % directions.length;
+            setStatus(`Conveyor turned ${directions[existing.dir].name}.`);
+            saveGame();
+            return;
+          }
+          if (existing) {
+            setStatus("That tile is already occupied.");
+            return;
+          }
+          if (selectedTool === "miner" && !deposit) {
+            setStatus("Extractors must be placed directly on an ore seam.");
+            return;
+          }
+          if (selectedTool !== "miner" && deposit) {
+            setStatus("That ore seam needs an extractor. Place a conveyor beside it.");
+            return;
+          }
+          if (credits < costs[selectedTool]) {
+            setStatus("Not enough credits. Ship products to earn more.");
+            return;
+          }
+
+          credits -= costs[selectedTool];
+          buildings[indexFor(x, y)] = {
+            type: selectedTool,
+            dir: buildDirection,
+            timer: 0,
+            buffer: 0,
+            inputOre: 0,
+            inputPlates: 0,
+          };
+          setStatus(`${selectedTool[0].toUpperCase()}${selectedTool.slice(1)} placed.`);
+          updateHud();
+          saveGame();
+        }
+
+        function rotateAt(x, y) {
+          const building = buildingAt(x, y);
+          if (!building) {
+            buildDirection = (buildDirection + 1) % directions.length;
+            setStatus(`New structures face ${directions[buildDirection].name}.`);
+            updateHud();
+            return;
+          }
+          building.dir = (building.dir + 1) % directions.length;
+          setStatus(`${building.type[0].toUpperCase()}${building.type.slice(1)} turned ${directions[building.dir].name}.`);
+          saveGame();
+        }
+
+        function outputCell(building, x, y) {
+          const direction = directions[building.dir];
+          return { x: x + direction.x, y: y + direction.y };
+        }
+
+        function beltHasItem(x, y) {
+          return items.some((item) => item.x === x && item.y === y);
+        }
+
+        function emitBufferedProducts() {
+          for (let y = 0; y < ROWS; y += 1) {
+            for (let x = 0; x < COLS; x += 1) {
+              const building = buildingAt(x, y);
+              if (!building || building.buffer < 1) continue;
+              const target = outputCell(building, x, y);
+              if (
+                inside(target.x, target.y) &&
+                buildingAt(target.x, target.y)?.type === "belt" &&
+                !beltHasItem(target.x, target.y)
+              ) {
+                const kind =
+                  building.type === "miner"
+                    ? depositAt(x, y)
+                    : building.type === "smelter"
+                      ? "plate"
+                      : "gear";
+                building.buffer -= 1;
+                items.push({ x: target.x, y: target.y, kind, progress: 0 });
+              }
+            }
+          }
+        }
+
+        function acceptItem(building, kind) {
+          if (building.type === "smelter" && ["iron", "copper"].includes(kind) && building.inputOre < 5) {
+            building.inputOre += 1;
+            return true;
+          }
+          if (building.type === "assembler" && kind === "plate" && building.inputPlates < 6) {
+            building.inputPlates += 1;
+            return true;
+          }
+          return false;
+        }
+
+        function sellItem(kind) {
+          const prices = { iron: 2, copper: 2, plate: 6, gear: 20 };
+          credits += prices[kind] || 0;
+          if (kind === "gear") {
+            gearsSold += 1;
+            setStatus(
+              gearsSold >= GEAR_GOAL
+                ? "First shift complete! Your gear line is shipping."
+                : `Gear shipped! +$20 · ${gearsSold}/${GEAR_GOAL} for the first shift.`,
+              1800,
+            );
+          } else {
+            setStatus(`${kind[0].toUpperCase()}${kind.slice(1)} shipped · +$${prices[kind] || 0}.`, 1500);
+          }
+          updateHud();
+        }
+
+        function moveItems(delta) {
+          const occupied = new Set(items.map((item) => keyFor(item.x, item.y)));
+          const order = [...items].sort((a, b) => {
+            const aDir = buildingAt(a.x, a.y)?.dir ?? 0;
+            const bDir = buildingAt(b.x, b.y)?.dir ?? 0;
+            if (aDir === 0 && bDir === 0) return b.x - a.x;
+            if (aDir === 1 && bDir === 1) return b.y - a.y;
+            if (aDir === 2 && bDir === 2) return a.x - b.x;
+            if (aDir === 3 && bDir === 3) return a.y - b.y;
+            return 0;
+          });
+
+          for (const item of order) {
+            const sourceKey = keyFor(item.x, item.y);
+            if (!occupied.has(sourceKey)) continue;
+            const belt = buildingAt(item.x, item.y);
+            if (!belt || belt.type !== "belt") continue;
+            item.progress += delta / ITEM_STEP_SECONDS;
+            if (item.progress < 1) continue;
+
+            const direction = directions[belt.dir];
+            const targetX = item.x + direction.x;
+            const targetY = item.y + direction.y;
+            if (!inside(targetX, targetY)) {
+              if (targetX === COLS && direction.x === 1) {
+                occupied.delete(sourceKey);
+                items.splice(items.indexOf(item), 1);
+                sellItem(item.kind);
+              } else {
+                item.progress = 0.99;
+              }
+              continue;
+            }
+
+            const target = buildingAt(targetX, targetY);
+            if (target?.type === "belt") {
+              const targetKey = keyFor(targetX, targetY);
+              if (occupied.has(targetKey)) {
+                item.progress = 0.99;
+                continue;
+              }
+              occupied.delete(sourceKey);
+              occupied.add(targetKey);
+              item.x = targetX;
+              item.y = targetY;
+              item.progress -= 1;
+            } else if (target && acceptItem(target, item.kind)) {
+              occupied.delete(sourceKey);
+              items.splice(items.indexOf(item), 1);
+            } else {
+              item.progress = 0.99;
+            }
+          }
+        }
+
+        function simulate(delta) {
+          for (let y = 0; y < ROWS; y += 1) {
+            for (let x = 0; x < COLS; x += 1) {
+              const building = buildingAt(x, y);
+              if (!building) continue;
+              building.timer += delta;
+              if (building.type === "miner" && building.timer >= 1.7 && building.buffer < 3) {
+                building.timer %= 1.7;
+                building.buffer += 1;
+                oreMined += 1;
+              } else if (
+                building.type === "smelter" &&
+                building.timer >= 2.3 &&
+                building.inputOre > 0 &&
+                building.buffer < 3
+              ) {
+                building.timer %= 2.3;
+                building.inputOre -= 1;
+                building.buffer += 1;
+                platesMade += 1;
+              } else if (
+                building.type === "assembler" &&
+                building.timer >= 3 &&
+                building.inputPlates >= 2 &&
+                building.buffer < 3
+              ) {
+                building.timer %= 3;
+                building.inputPlates -= 2;
+                building.buffer += 1;
+              }
+            }
+          }
+          emitBufferedProducts();
+          tickAccumulator += delta;
+          while (tickAccumulator >= 0.1) {
+            moveItems(0.1);
+            tickAccumulator -= 0.1;
+          }
+        }
+
+        function roundedRect(x, y, width, height, radius) {
+          const r = Math.min(radius, width / 2, height / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + width, y, x + width, y + height, r);
+          ctx.arcTo(x + width, y + height, x, y + height, r);
+          ctx.arcTo(x, y + height, x, y, r);
+          ctx.arcTo(x, y, x + width, y, r);
+          ctx.closePath();
+        }
+
+        function drawDeposit(x, y, kind) {
+          const centerX = x * TILE + TILE / 2;
+          const centerY = y * TILE + TILE / 2;
+          const color = kind === "iron" ? "#ee9e50" : "#65c7d2";
+          ctx.fillStyle = kind === "iron" ? "#573f2e" : "#294a4d";
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = `${color}66`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          for (const [dx, dy, radius] of [
+            [-8, -4, 4],
+            [6, -7, 3],
+            [1, 7, 5],
+            [-8, 8, 2],
+          ]) {
+            ctx.fillStyle = color;
+            ctx.globalAlpha = 0.6 + radius / 20;
+            ctx.beginPath();
+            ctx.arc(centerX + dx, centerY + dy, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#101715";
+          ctx.font = "700 8px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(kind === "iron" ? "FE" : "CU", centerX, centerY + 1);
+        }
+
+        function drawDirection(x, y, direction, color = "#d5e0d7") {
+          const centerX = x * TILE + TILE / 2;
+          const centerY = y * TILE + TILE / 2;
+          const vector = directions[direction];
+          ctx.save();
+          ctx.translate(centerX, centerY);
+          ctx.rotate((direction * Math.PI) / 2);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(13, 0);
+          ctx.lineTo(-7, -7);
+          ctx.lineTo(-4, 0);
+          ctx.lineTo(-7, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawBelt(x, y, building) {
+          const left = x * TILE;
+          const top = y * TILE;
+          roundedRect(left + 7, top + 9, TILE - 14, TILE - 18, 8);
+          ctx.fillStyle = "#26342d";
+          ctx.fill();
+          ctx.strokeStyle = "#536349";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.strokeStyle = "#82946d";
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = 2;
+          const direction = directions[building.dir];
+          for (let offset = -10; offset <= 10; offset += 10) {
+            const x1 = left + TILE / 2 + offset * direction.y;
+            const y1 = top + TILE / 2 - offset * direction.x;
+            ctx.beginPath();
+            ctx.moveTo(x1 - direction.x * 9, y1 - direction.y * 9);
+            ctx.lineTo(x1 + direction.x * 9, y1 + direction.y * 9);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          drawDirection(x, y, building.dir, "#d0e3bd");
+        }
+
+        function drawBuilding(x, y, building) {
+          if (building.type === "belt") {
+            drawBelt(x, y, building);
+            return;
+          }
+          const left = x * TILE;
+          const top = y * TILE;
+          const pad = 7;
+          const color =
+            building.type === "miner"
+              ? "#a77746"
+              : building.type === "smelter"
+                ? "#ba6849"
+                : "#607e82";
+          roundedRect(left + pad, top + pad, TILE - pad * 2, TILE - pad * 2, 9);
+          ctx.fillStyle = "#1b2520";
+          ctx.fill();
+          ctx.strokeStyle = `${color}cc`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (building.type === "miner") {
+            ctx.fillStyle = "#9c713e";
+            ctx.beginPath();
+            ctx.moveTo(left + 19, top + 41);
+            ctx.lineTo(left + 25, top + 20);
+            ctx.lineTo(left + 34, top + 20);
+            ctx.lineTo(left + 41, top + 41);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#d6a960";
+            ctx.fillRect(left + 27, top + 16, 5, 23);
+            ctx.fillStyle = "#e9c987";
+            ctx.fillRect(left + 22, top + 24, 14, 4);
+          } else if (building.type === "smelter") {
+            roundedRect(left + 17, top + 16, 26, 29, 4);
+            ctx.fillStyle = "#704437";
+            ctx.fill();
+            ctx.strokeStyle = "#d47e52";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = "#f3a45b";
+            ctx.beginPath();
+            ctx.moveTo(left + 24, top + 40);
+            ctx.quadraticCurveTo(left + 20, top + 30, left + 30, top + 25);
+            ctx.quadraticCurveTo(left + 39, top + 33, left + 35, top + 40);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = "#8fc6bd";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(left + 30, top + 29, 10, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#8fc6bd";
+            ctx.beginPath();
+            ctx.arc(left + 30, top + 29, 3, 0, Math.PI * 2);
+            ctx.fill();
+            for (let angle = 0; angle < 6; angle += 1) {
+              ctx.save();
+              ctx.translate(left + 30, top + 29);
+              ctx.rotate((angle * Math.PI) / 3);
+              ctx.fillRect(-2, -15, 4, 5);
+              ctx.restore();
+            }
+          }
+
+          drawDirection(x, y, building.dir, "#e0e9df");
+          const label =
+            building.type === "miner"
+              ? "DRILL"
+              : building.type === "smelter"
+                ? `ORE ${building.inputOre}`
+                : `PLT ${building.inputPlates}`;
+          ctx.fillStyle = "#d1dbd2";
+          ctx.font = "700 7px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "alphabetic";
+          ctx.fillText(label, left + TILE / 2, top + 54);
+          if (building.buffer > 0) {
+            ctx.fillStyle = "#b7ef72";
+            ctx.beginPath();
+            ctx.arc(left + 48, top + 12, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#18211e";
+            ctx.font = "700 8px system-ui, sans-serif";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(building.buffer), left + 48, top + 12);
+          }
+        }
+
+        function drawItem(item) {
+          const centerX = (item.x + 0.5) * TILE;
+          const centerY = (item.y + 0.5) * TILE;
+          const colors = {
+            iron: "#f0a45b",
+            copper: "#75d0d5",
+            plate: "#d7d9c8",
+            gear: "#b7ef72",
+          };
+          const color = colors[item.kind] || "#f0a45b";
+          ctx.save();
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 9;
+          ctx.fillStyle = color;
+          if (item.kind === "gear") {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#293524";
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            roundedRect(centerX - 7, centerY - 5, 14, 10, 3);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function drawField() {
+          ctx.clearRect(0, 0, WIDTH, HEIGHT);
+          for (let y = 0; y < ROWS; y += 1) {
+            for (let x = 0; x < COLS; x += 1) {
+              const left = x * TILE;
+              const top = y * TILE;
+              const exit = x === COLS - 1;
+              ctx.fillStyle = exit
+                ? (y % 2 === 0 ? "#293626" : "#263323")
+                : ((x + y) % 2 === 0 ? "#293129" : "#272f28");
+              ctx.fillRect(left, top, TILE, TILE);
+              if (exit) {
+                ctx.fillStyle = "rgb(183 239 114 / 12%)";
+                ctx.fillRect(left, top, TILE, TILE);
+                ctx.fillStyle = "#b7ef72";
+                ctx.globalAlpha = 0.52;
+                ctx.fillRect(left + 3, top + 7, 2, TILE - 14);
+                ctx.globalAlpha = 1;
+              }
+              ctx.strokeStyle = "#3b453b";
+              ctx.lineWidth = 1;
+              ctx.strokeRect(left + 0.5, top + 0.5, TILE, TILE);
+              const deposit = depositAt(x, y);
+              if (deposit) drawDeposit(x, y, deposit);
+            }
+          }
+
+          for (let y = 0; y < ROWS; y += 1) {
+            for (let x = 0; x < COLS; x += 1) {
+              const building = buildingAt(x, y);
+              if (building) drawBuilding(x, y, building);
+            }
+          }
+          for (const item of items) drawItem(item);
+
+          if (hoverCell) {
+            const left = hoverCell.x * TILE;
+            const top = hoverCell.y * TILE;
+            ctx.fillStyle = "rgb(219 243 183 / 9%)";
+            ctx.fillRect(left, top, TILE, TILE);
+            ctx.strokeStyle = "rgb(207 245 161 / 75%)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(left + 2, top + 2, TILE - 4, TILE - 4);
+          }
+        }
+
+        function cellFromPointer(event) {
+          const bounds = canvas.getBoundingClientRect();
+          const x = Math.floor(((event.clientX - bounds.left) / bounds.width) * COLS);
+          const y = Math.floor(((event.clientY - bounds.top) / bounds.height) * ROWS);
+          return inside(x, y) ? { x, y } : null;
+        }
+
+        canvas.addEventListener("pointermove", (event) => {
+          hoverCell = cellFromPointer(event);
+        });
+        canvas.addEventListener("pointerleave", () => {
+          hoverCell = null;
+        });
+        canvas.addEventListener("pointerdown", (event) => {
+          const cell = cellFromPointer(event);
+          if (!cell) return;
+          if (event.button === 2) rotateAt(cell.x, cell.y);
+          else placeBuilding(cell.x, cell.y);
+        });
+        canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+        for (const button of toolButtons) {
+          button.addEventListener("click", () => selectTool(button.dataset.tool));
+        }
+        document.getElementById("rotate-button").addEventListener("click", () => {
+          buildDirection = (buildDirection + 1) % directions.length;
+          updateHud();
+          setStatus(`New structures face ${directions[buildDirection].name}.`);
+        });
+        document.getElementById("reset-button").addEventListener("click", () => {
+          if (!window.confirm("Start a new shift? This clears your saved factory.")) return;
+          buildings.fill(null);
+          items = [];
+          credits = 260;
+          oreMined = 0;
+          platesMade = 0;
+          gearsSold = 0;
+          paused = false;
+          selectedTool = "miner";
+          buildDirection = 0;
+          selectTool("miner");
+          updateHud();
+          saveGame();
+          setStatus("New shift started. Place an extractor on the iron seam.");
+        });
+
+        window.addEventListener("keydown", (event) => {
+          if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(event.target.tagName)) {
+            return;
+          }
+          const keys = { "1": "miner", "2": "belt", "3": "smelter", "4": "assembler", "5": "erase", x: "erase" };
+          if (keys[event.key.toLowerCase()]) {
+            selectTool(keys[event.key.toLowerCase()]);
+          } else if (event.key.toLowerCase() === "r") {
+            buildDirection = (buildDirection + 1) % directions.length;
+            updateHud();
+            setStatus(`New structures face ${directions[buildDirection].name}.`);
+          } else if (event.code === "Space") {
+            event.preventDefault();
+            paused = !paused;
+            updateHud();
+            setStatus(paused ? "Shift paused." : "Factory running.");
+          }
+        });
+
+        function frame(now) {
+          const delta = Math.min((now - lastFrame) / 1000, 0.1);
+          lastFrame = now;
+          if (!paused) {
+            simulate(delta);
+            updateStatus(delta);
+            saveAccumulator += delta;
+            if (saveAccumulator >= 5) {
+              saveGame();
+              saveAccumulator = 0;
+            }
+          }
+          drawField();
+          requestAnimationFrame(frame);
+        }
+
+        loadSave();
+        updateHud();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
