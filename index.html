@@ -331,7 +331,8 @@
       }
 
       .control-button,
-      .speed-button {
+      .speed-button,
+      .guide-button {
         min-height: 29px;
         padding: 5px 9px;
         border: 1px solid #3a4941;
@@ -344,8 +345,15 @@
       }
 
       .control-button:hover,
-      .speed-button:hover {
+      .speed-button:hover,
+      .guide-button:hover {
         border-color: #70864f;
+        color: var(--green);
+      }
+
+      .guide-button.active {
+        border-color: #647d4e;
+        background: #283624;
         color: var(--green);
       }
 
@@ -427,6 +435,10 @@
 
       .legend-dot.copper {
         background: var(--blue);
+      }
+
+      .legend-dot.guide {
+        background: #83d0c1;
       }
 
       .legend-dot.exit {
@@ -748,6 +760,7 @@
             <span class="sector">採掘区画 <span aria-hidden="true">/</span> 16 × 10</span>
             <div class="game-controls">
               <button class="control-button" id="pause-button" type="button">Ⅱ 一時停止</button>
+              <button class="guide-button active" id="guide-button" type="button" aria-pressed="true">✦ 配置ガイド</button>
               <div class="speed-group" role="group" aria-label="ゲーム速度">
                 <button class="speed-button active" type="button" data-speed="1" aria-pressed="true">1×</button>
                 <button class="speed-button" type="button" data-speed="2" aria-pressed="false">2×</button>
@@ -763,6 +776,7 @@
           <div class="board-legend">
             <span class="legend-item"><span class="legend-dot"></span>鉄鉱脈</span>
             <span class="legend-item"><span class="legend-dot copper"></span>銅鉱脈</span>
+            <span class="legend-item"><span class="legend-dot guide"></span>点線：おすすめ配置</span>
             <span class="legend-item"><span class="legend-dot exit"></span>右端から出荷</span>
           </div>
         </section>
@@ -836,6 +850,23 @@
           smelter: "精",
           assembler: "組",
         };
+        const starterRoute = new Map([
+          ["1,4", "miner"],
+          ["2,4", "belt"],
+          ["3,4", "belt"],
+          ["4,4", "belt"],
+          ["5,4", "smelter"],
+          ["6,4", "belt"],
+          ["7,4", "belt"],
+          ["8,4", "belt"],
+          ["9,4", "belt"],
+          ["10,4", "assembler"],
+          ["11,4", "belt"],
+          ["12,4", "belt"],
+          ["13,4", "belt"],
+          ["14,4", "belt"],
+          ["15,4", "belt"],
+        ]);
         const directions = [
           { x: 1, y: 0, arrow: "→", name: "east" },
           { x: 0, y: 1, arrow: "↓", name: "south" },
@@ -867,6 +898,9 @@
         let platesMade = 0;
         let gearsSold = 0;
         let paused = false;
+        let guideVisible = true;
+        let dragging = false;
+        let lastPaintedCell = "";
         let hoverCell = null;
         let tickAccumulator = 0;
         let saveAccumulator = 0;
@@ -1009,6 +1043,10 @@
           document.getElementById("pause-overlay").classList.toggle("visible", paused);
           document.getElementById("pause-button").textContent =
               paused ? "▶ 再開" : "Ⅱ 一時停止";
+          const guideButton = document.getElementById("guide-button");
+          guideButton.classList.toggle("active", guideVisible);
+          guideButton.setAttribute("aria-pressed", String(guideVisible));
+          guideButton.textContent = guideVisible ? "✦ 配置ガイド: ON" : "✦ 配置ガイド: OFF";
           document.getElementById("rotate-button").textContent =
               `↻ 向きを変更：${["東", "南", "西", "北"][buildDirection]} ${directions[buildDirection].arrow}`;
           for (const button of speedButtons) {
@@ -1035,7 +1073,7 @@
           setStatus(names[tool]);
         }
 
-        function placeBuilding(x, y) {
+        function placeBuilding(x, y, fromDrag = false) {
           const deposit = depositAt(x, y);
           const existing = buildingAt(x, y);
           if (selectedTool === "erase") {
@@ -1053,6 +1091,7 @@
           }
 
           if (selectedTool === "belt" && existing?.type === "belt") {
+            if (fromDrag) return;
             existing.dir = (existing.dir + 1) % directions.length;
             setStatus(`コンベアを${["東", "南", "西", "北"][existing.dir]}向きにしました。`);
             saveGame();
@@ -1477,6 +1516,35 @@
           return selectedTool === "miner" ? Boolean(deposit) : !deposit;
         }
 
+        function drawGuide() {
+          if (!guideVisible) return;
+          ctx.save();
+          for (const [key, type] of starterRoute) {
+            const [x, y] = key.split(",").map(Number);
+            if (buildingAt(x, y)) continue;
+            const left = x * TILE;
+            const top = y * TILE;
+            roundedRect(left + 8, top + 8, TILE - 16, TILE - 16, 8);
+            ctx.fillStyle = "rgb(131 208 193 / 9%)";
+            ctx.fill();
+            ctx.strokeStyle = "rgb(131 208 193 / 68%)";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (type === "belt") {
+              drawDirection(x, y, 0, "#83d0c1");
+            } else {
+              ctx.fillStyle = "#83d0c1";
+              ctx.font = "700 10px system-ui, sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(buildingMarks[type], left + TILE / 2, top + TILE / 2);
+            }
+          }
+          ctx.restore();
+        }
+
         function drawPreview() {
           if (!hoverCell) return;
           const { x, y } = hoverCell;
@@ -1542,6 +1610,7 @@
             }
           }
 
+          drawGuide();
           for (let y = 0; y < ROWS; y += 1) {
             for (let x = 0; x < COLS; x += 1) {
               const building = buildingAt(x, y);
@@ -1571,6 +1640,18 @@
 
         canvas.addEventListener("pointermove", (event) => {
           hoverCell = cellFromPointer(event);
+          if (
+            dragging &&
+            (event.buttons & 1) &&
+            hoverCell &&
+            ["belt", "erase"].includes(selectedTool)
+          ) {
+            const cellKey = keyFor(hoverCell.x, hoverCell.y);
+            if (cellKey !== lastPaintedCell) {
+              placeBuilding(hoverCell.x, hoverCell.y, true);
+              lastPaintedCell = cellKey;
+            }
+          }
         });
         canvas.addEventListener("pointerleave", () => {
           hoverCell = null;
@@ -1578,8 +1659,22 @@
         canvas.addEventListener("pointerdown", (event) => {
           const cell = cellFromPointer(event);
           if (!cell) return;
-          if (event.button === 2) rotateAt(cell.x, cell.y);
-          else placeBuilding(cell.x, cell.y);
+          if (event.button === 2) {
+            rotateAt(cell.x, cell.y);
+            return;
+          }
+          dragging = true;
+          lastPaintedCell = keyFor(cell.x, cell.y);
+          canvas.setPointerCapture?.(event.pointerId);
+          placeBuilding(cell.x, cell.y);
+        });
+        canvas.addEventListener("pointerup", () => {
+          dragging = false;
+          lastPaintedCell = "";
+        });
+        canvas.addEventListener("pointercancel", () => {
+          dragging = false;
+          lastPaintedCell = "";
         });
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -1595,6 +1690,15 @@
           paused = !paused;
           updateHud();
           setStatus(paused ? "一時停止中です。" : "工場を再開しました。");
+        });
+        document.getElementById("guide-button").addEventListener("click", () => {
+          guideVisible = !guideVisible;
+          updateHud();
+          setStatus(
+            guideVisible
+              ? "おすすめの採掘・生産・出荷ルートを表示しました。"
+              : "配置ガイドを非表示にしました。",
+          );
         });
         for (const button of speedButtons) {
           button.addEventListener("click", () => {
