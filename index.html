@@ -446,6 +446,10 @@
         background: var(--green);
       }
 
+      .mobile-map-hint {
+        display: none;
+      }
+
       .side-content {
         padding: 14px;
       }
@@ -659,6 +663,19 @@
         .info-panel .divider {
           display: block;
         }
+
+        .canvas-wrap {
+          overflow: auto;
+        }
+
+        canvas {
+          min-width: 720px;
+          touch-action: pan-x pan-y;
+        }
+
+        .mobile-map-hint {
+          display: inline-flex;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -778,6 +795,7 @@
             <span class="legend-item"><span class="legend-dot copper"></span>銅鉱脈</span>
             <span class="legend-item"><span class="legend-dot guide"></span>点線：おすすめ配置</span>
             <span class="legend-item"><span class="legend-dot exit"></span>右端から出荷</span>
+            <span class="legend-item mobile-map-hint">↔ マップを横にスクロール</span>
           </div>
         </section>
 
@@ -1310,6 +1328,17 @@
           ctx.closePath();
         }
 
+        function polygon(points, color) {
+          ctx.beginPath();
+          ctx.moveTo(points[0][0], points[0][1]);
+          for (let index = 1; index < points.length; index += 1) {
+            ctx.lineTo(points[index][0], points[index][1]);
+          }
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+
         function drawDeposit(x, y, kind) {
           const centerX = x * TILE + TILE / 2;
           const centerY = y * TILE + TILE / 2;
@@ -1362,7 +1391,16 @@
         function drawBelt(x, y, building) {
           const left = x * TILE;
           const top = y * TILE;
-          roundedRect(left + 7, top + 9, TILE - 14, TILE - 18, 8);
+          polygon(
+            [
+              [left + 10, top + 43],
+              [left + 50, top + 43],
+              [left + 46, top + 51],
+              [left + 10, top + 51],
+            ],
+            "#151e19",
+          );
+          roundedRect(left + 7, top + 7, TILE - 14, TILE - 18, 8);
           ctx.fillStyle = "#26342d";
           ctx.fill();
           ctx.strokeStyle = "#536349";
@@ -1398,7 +1436,25 @@
               : building.type === "smelter"
                 ? "#ba6849"
                 : "#607e82";
-          roundedRect(left + pad, top + pad, TILE - pad * 2, TILE - pad * 2, 9);
+          polygon(
+            [
+              [left + 52, top + 14],
+              [left + 52, top + 43],
+              [left + 46, top + 50],
+              [left + 46, top + 21],
+            ],
+            "#101714",
+          );
+          polygon(
+            [
+              [left + 14, top + 46],
+              [left + 46, top + 46],
+              [left + 46, top + 53],
+              [left + 14, top + 53],
+            ],
+            "#202b25",
+          );
+          roundedRect(left + pad, top + pad, TILE - pad * 2, TILE - pad * 2 - 7, 9);
           ctx.fillStyle = "#1b2520";
           ctx.fill();
           ctx.strokeStyle = `${color}cc`;
